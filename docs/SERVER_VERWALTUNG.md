@@ -6,6 +6,10 @@ Stand 2026-11-30. **Nichts davon ist gebaut.** Gehört zum Multiplayer (Etappe G
 
 - Eine Web-Oberfläche, in der man den Server einstellt und Benutzer, Auslastung, Zahl der Spieler online usw. sieht.
 - Sie kommt aus einem **eigenen Verwaltungsdienst** neben dem Spielserver (Abschnitt 4).
+- Der Dienst wird in **Rust** geschrieben, die Datenbank ist **MariaDB** (oder verwandt).
+- Betrieb **zuerst im Heimnetz, später auf gemieteten Servern**.
+- Es gibt **mehrere Verwalter-Rollen** (Abschnitt 3).
+- Am Server lassen sich **Name, Höchstzahl Spieler und weitere Regeln** einstellen (`docs/SERVERREGELN.md`).
 
 Alles Weitere ist **Vorschlag**.
 
@@ -16,11 +20,25 @@ Alles Weitere ist **Vorschlag**.
 | Übersicht | Spieler online (Zahl und Liste), Höchststand heute, Laufzeit, CPU, Arbeitsspeicher, Zeit je Server-Frame, Netzverkehr, freier Plattenplatz, letzte Fehler; Verlauf der letzten 24 Stunden |
 | Benutzer | Suchen und filtern; Konto mit Figuren, Geld, Buchungen, zuletzt online; trennen, sperren, Rücksetz-Code, Datenauskunft, löschen |
 | Einladungen | Codes erzeugen, Ablauf, verbraucht von, widerrufen |
-| Einstellungen | Servername, Höchstzahl Spieler, Registrierung (`einladung`/`offen`), Figuren je Konto, E-Mail (SMTP, mit Testmail), Datenschutzhinweis, Aufbewahrungsfristen |
+| Einstellungen | E-Mail (SMTP, mit Testmail), Datenschutzhinweis, Aufbewahrungsfristen |
+| Serverregeln | Name, Spielerzahl, Registrierung und alles Weitere aus `SERVERREGELN.md` |
+| Rollen | Verwalter anlegen, Rolle vergeben, sperren |
 | Protokoll | Anmeldungen, Fehlversuche, Aktionen der Verwaltung, Serverlog |
 | Betrieb | Jetzt speichern, Sicherung, Nachricht an alle, Wartungsmodus, geordnet herunterfahren |
 
-## 3. Sicherheit
+## 3. Rollen und Sicherheit
+
+Vorschlag für die Rollen; die Rechte hängen an der Rolle und werden bei jeder Aktion vom Dienst geprüft.
+
+| Recht | Betreiber | Administrator | Moderator | Beobachter |
+|---|---|---|---|---|
+| Übersicht sehen | ja | ja | ja | ja |
+| Spieler trennen, sperren, Nachricht an alle | ja | ja | ja | – |
+| Einladungen, Rücksetz-Code | ja | ja | – | – |
+| Serverregeln, Betrieb (speichern, Wartung, Neustart) | ja | ja | – | – |
+| Konten löschen, Datenauskunft, Geld buchen | ja | ja | – | – |
+| E-Mail, Datenschutz, Verwalter und Rollen | ja | – | – | – |
+
 
 - Eigene Verwalter-Konten, getrennt von Spielerkonten, mit zweitem Faktor (TOTP).
 - Standardmäßig nur vom Server selbst und aus dem Heimnetz erreichbar; von außen nur über HTTPS und bewusst freigeschaltet.
@@ -47,6 +65,28 @@ Spiel   ── verschlüsselt, mit Token ─────────────
 
 Wie sich das Spiel anmeldet: `ANMELDUNG.md` Abschnitt 3.
 
+### Technik
+
+| Aufgabe | Vorschlag (Rust) |
+|---|---|
+| HTTP und Web-Oberfläche | `axum`, Seiten serverseitig erzeugt |
+| Datenbank | MariaDB über `sqlx`, Schema in Migrationen im Repository |
+| Passwörter, zweiter Faktor | `argon2`, `totp-rs` |
+| E-Mail | `lettre` |
+| TLS | `rustls` |
+
+Versionen werden beim Bau festgelegt.
+
+### Betrieb
+
+| | Heimnetz (zuerst) | Gemieteter Server (später) |
+|---|---|---|
+| Zertifikat | eigenes Zertifikat; das Spiel merkt es sich beim ersten Verbinden und warnt bei Änderung | Domain mit Let's Encrypt |
+| Erreichbar | nur im Heimnetz | Internet; Verwaltung nur über HTTPS, Datenbank nie von außen |
+| Start | Dienst, MariaDB und Spielserver gemeinsam, z. B. mit Docker Compose | ebenso, damit der Umzug nur Konfiguration ändert |
+
+Adressen, Ports und Zugangsdaten stehen in einer Konfigurationsdatei bzw. Umgebungsvariablen, nie im Repository. Sicherungen von Datenbank und Spielständen gehören zum Betrieb.
+
 ## 5. Vorgeschlagene Schritte innerhalb G12
 
 | Schritt | Inhalt |
@@ -60,6 +100,4 @@ Wie sich das Spiel anmeldet: `ANMELDUNG.md` Abschnitt 3.
 
 ## 6. Offen
 
-1. Sprache und Datenbank des Dienstes.
-2. Wo Dienst und Spielserver laufen (eigener Rechner im Heimnetz oder gemietet), davon hängen Zertifikat und Erreichbarkeit ab.
-3. Gibt es neben dem Betreiber weitere Rollen (z. B. Moderator ohne Servereinstellungen)?
+1. Rollen und Rechte (Abschnitt 3) bestätigen.
