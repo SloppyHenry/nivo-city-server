@@ -10,6 +10,8 @@ Stand 2026-11-30. **Nichts davon ist gebaut.** Gehört zum Multiplayer (Etappe G
 - Betrieb **zuerst im Heimnetz, später auf gemieteten Servern**.
 - Es gibt **mehrere Verwalter-Rollen** (Abschnitt 3).
 - Am Server lassen sich **Name, Höchstzahl Spieler und weitere Regeln** einstellen (`docs/SERVERREGELN.md`).
+- Die Verbindung zwischen Client und Server ist **verschlüsselt**.
+- Anmeldung im Browser zunächst mit **Benutzername und Passwort**. Zur **Zwei-Faktor-Anmeldung** wird man gedrängt: Sie ist freiwillig, ohne sie erinnert die Oberfläche regelmäßig.
 
 Alles Weitere ist **Vorschlag**.
 
@@ -39,8 +41,32 @@ Vorschlag für die Rollen; die Rechte hängen an der Rolle und werden bei jeder 
 | Konten löschen, Datenauskunft, Geld buchen | ja | ja | – | – |
 | E-Mail, Datenschutz, Verwalter und Rollen | ja | – | – | – |
 
+### Verwalter-Konten
 
-- Eigene Verwalter-Konten, getrennt von Spielerkonten, mit zweitem Faktor (TOTP).
+- Eigene Verwalter-Konten, getrennt von Spielerkonten.
+- Beim Einrichten entsteht das erste Betreiber-Konto mit zufälligem Einmal-Passwort, das sofort geändert werden muss; es gibt kein Standardpasswort.
+
+### Zwei-Faktor-Anmeldung
+
+- Verfahren: TOTP (Authenticator-App), dazu 10 einmal nutzbare Wiederherstellungs-Codes. Passkeys später möglich.
+- Ohne zweiten Faktor (Vorschlag für das „Nerven“): nach jeder Anmeldung ein Dialog „Jetzt einrichten“ / „Später“, danach alle 24 Stunden erneut; dauerhaft ein Hinweisband auf jeder Seite. Abschalten lässt sich das nur durch Einrichten.
+- Die Benutzerliste zeigt, welche Verwalter ohne zweiten Faktor sind.
+- Zurücksetzen: der Betreiber für andere; für den Betreiber selbst ein Befehl direkt am Server.
+- Mit eingerichtetem Faktor wird er bei jeder neuen Anmeldung verlangt.
+
+### Verschlüsselung
+
+| Strecke | Schutz |
+|---|---|
+| Browser → Dienst | HTTPS, auch im Heimnetz; unverschlüsselte Aufrufe werden nur umgeleitet |
+| Spiel → Dienst | HTTPS |
+| Spiel → Spielserver | DTLS bzw. TLS (`NetLink`) |
+| Dienst ↔ Spielserver und Datenbank | auf demselben Rechner lokal gebunden, über Rechnergrenzen mit TLS |
+
+Es gibt keinen Rückfall auf unverschlüsselt. Die Rundfrage im Heimnetz (`SERVERLISTE.md`) ist offen lesbar, sie enthält nur öffentliche Angaben; ihnen wird erst nach der Zertifikatsprüfung beim Verbinden vertraut.
+
+### Zugang und Schutz
+
 - Standardmäßig nur vom Server selbst und aus dem Heimnetz erreichbar; von außen nur über HTTPS und bewusst freigeschaltet.
 - Schutz gegen CSRF, Begrenzung der Anmeldeversuche, Sitzungen laufen ab.
 - Nie anzeigen: Passwörter, Hashes, Tokens, das gespeicherte SMTP-Passwort.
@@ -101,3 +127,4 @@ Adressen, Ports und Zugangsdaten stehen in einer Konfigurationsdatei bzw. Umgebu
 ## 6. Offen
 
 1. Rollen und Rechte (Abschnitt 3) bestätigen.
+2. Sollen auch Spieler für ihr Spielkonto eine Zwei-Faktor-Anmeldung einrichten können?
