@@ -11,6 +11,7 @@ Stand 2026-11-30. **Nichts davon ist gebaut.** Gehört zum Multiplayer (Etappe G
 - Es gibt **mehrere Verwalter-Rollen** (Abschnitt 3).
 - Am Server lassen sich **Name, Höchstzahl Spieler und weitere Regeln** einstellen (`docs/SERVERREGELN.md`).
 - Die Verbindung zwischen Client und Server ist **verschlüsselt**.
+- Zwei-Faktor gibt es **nur für die Verwaltung**, nicht für Spieler.
 - Anmeldung im Browser zunächst mit **Benutzername und Passwort**. Zur **Zwei-Faktor-Anmeldung** wird man gedrängt: Sie ist freiwillig, ohne sie erinnert die Oberfläche regelmäßig.
 
 Alles Weitere ist **Vorschlag**.
@@ -127,4 +128,3 @@ Adressen, Ports und Zugangsdaten stehen in einer Konfigurationsdatei bzw. Umgebu
 ## 6. Offen
 
 1. Rollen und Rechte (Abschnitt 3) bestätigen.
-2. Sollen auch Spieler für ihr Spielkonto eine Zwei-Faktor-Anmeldung einrichten können?
