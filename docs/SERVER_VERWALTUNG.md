@@ -4,7 +4,10 @@ Stand 2026-11-30. **Nichts davon ist gebaut.** Gehört zum Multiplayer (Etappe G
 
 ## 1. Entschieden
 
-Eine Web-Oberfläche, in der man den Server einstellt und Benutzer, Auslastung, Zahl der Spieler online usw. sieht. Alles Weitere ist **Vorschlag**.
+- Eine Web-Oberfläche, in der man den Server einstellt und Benutzer, Auslastung, Zahl der Spieler online usw. sieht.
+- Sie kommt aus einem **eigenen Verwaltungsdienst** neben dem Spielserver (Abschnitt 4).
+
+Alles Weitere ist **Vorschlag**.
 
 ## 2. Seiten
 
@@ -28,22 +31,21 @@ Eine Web-Oberfläche, in der man den Server einstellt und Benutzer, Auslastung, 
 
 ## 4. Aufbau
 
-**Vorschlag: ein eigener Verwaltungsdienst neben dem Spielserver.**
-
 ```
 Browser ── HTTPS ──► Verwaltungsdienst ── lokale Verbindung ──► Spielserver (Godot ohne Grafik)
-                     Konten, Passwort-Hash, E-Mail,             Spielregeln, Figuren, Messwerte
+Spiel   ── HTTPS ──► Konten, Passwörter, E-Mail,               Spielregeln, Figuren, Messwerte
                      Einladungen, Web-Oberfläche
-Spiel   ── verschlüsselt ──► Anmeldung beim Dienst (Token) ──► Verbindung zum Spielserver mit Token
+Spiel   ── verschlüsselt, mit Token ──────────────────────────► Spielserver
 ```
 
-- Argon2id, SMTP, HTTPS und Sitzungen sind in üblichen Web-Sprachen fertig vorhanden; in Godot müsste man HTTP-Server und Mailversand selbst schreiben und das Hashen nachrüsten.
-- Das Hashen bremst die Spielschleife nicht.
-- Preis: zwei Programme, eine zweite Sprache, eine Schnittstelle dazwischen.
+- **Dienst:** Konten, Argon2id, Tokens, Einladungen, E-Mail, Datenschutz-Funktionen, Verwalter-Konten, Web-Oberfläche.
+- **Spielserver:** Regeln, Welt, Figuren, Geld. Er liefert dem Dienst Messwerte und Figurendaten und führt dessen Aufträge aus (trennen, löschen, speichern, herunterfahren).
+- Die Schnittstelle zwischen beiden ist nur lokal erreichbar und durch ein gemeinsames Geheimnis geschützt. Nachrichten wie im Spiel: JSON mit Feld `typ`.
+- Spieleinstellungen speichert der Spielserver, Konto-Einstellungen der Dienst; bearbeitet wird beides in der Web-Oberfläche.
+- Konto löschen: Der Dienst sperrt sofort und löscht die Figuren beim Spielserver; ist der nicht erreichbar, holt er es nach.
+- Der Dienst liegt im selben Repository (Vorschlag: `server/verwaltung/`) und startet zusammen mit dem Spielserver.
 
-**Alternative:** alles im Godot-Server (ein Programm), mit GDExtension für Argon2id und eigenem HTTP und SMTP.
-
-Der Vorschlag ändert gegenüber `ANMELDUNG.md` Abschnitt 3, wer Passwörter prüft: Das Spiel meldet sich beim Dienst an und zeigt dem Spielserver nur das Token. Wird er angenommen, ziehen Konten und Einstellungen zum Dienst; die Figuren bleiben beim Spielserver.
+Wie sich das Spiel anmeldet: `ANMELDUNG.md` Abschnitt 3.
 
 ## 5. Vorgeschlagene Schritte innerhalb G12
 
@@ -58,6 +60,6 @@ Der Vorschlag ändert gegenüber `ANMELDUNG.md` Abschnitt 3, wer Passwörter pr�
 
 ## 6. Offen
 
-1. Eigener Verwaltungsdienst (Vorschlag) oder alles in Godot?
-2. Sprache des Dienstes und wo er läuft.
+1. Sprache und Datenbank des Dienstes.
+2. Wo Dienst und Spielserver laufen (eigener Rechner im Heimnetz oder gemietet), davon hängen Zertifikat und Erreichbarkeit ab.
 3. Gibt es neben dem Betreiber weitere Rollen (z. B. Moderator ohne Servereinstellungen)?
