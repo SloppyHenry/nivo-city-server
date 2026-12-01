@@ -1,0 +1,43 @@
+# Start aus dem Ordner deploy/ (vorher tools/server/export.sh):
+#   docker compose up -d --build                  Heimnetz, ws://<rechner>:24560
+#   docker compose --profile wss up -d --build    zusätzlich Caddy mit wss://$NPC_DOMAIN
+services:
+  neonpixel:
+    build:
+      context: ..
+      dockerfile: deploy/Dockerfile
+    image: neonpixel-server:latest
+    init: true
+    restart: unless-stopped
+    environment:
+      NPC_PORT: ${NPC_PORT:-24560}
+      NPC_MAP: ${NPC_MAP:-neontal}
+      NPC_WORLD: ${NPC_WORLD:-}
+      NPC_MAX: ${NPC_MAX:-16}
+    ports:
+      # Nur über den Proxy erreichbar machen: NPC_BIND=127.0.0.1
+      - "${NPC_BIND:-0.0.0.0}:${NPC_PORT:-24560}:${NPC_PORT:-24560}"
+    volumes:
+      - weltstand:/data
+
+  caddy:
+    image: caddy:2
+    profiles: [wss]
+    restart: unless-stopped
+    environment:
+      NPC_DOMAIN: ${NPC_DOMAIN:-spiel.example.org}
+      NPC_PORT: ${NPC_PORT:-24560}
+    ports:
+      - "80:80"
+      - "443:443"
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy_data:/data
+      - caddy_config:/config
+    depends_on:
+      - neonpixel
+
+volumes:
+  weltstand:
+  caddy_data:
+  caddy_config:

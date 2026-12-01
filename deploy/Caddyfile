@@ -1,0 +1,5 @@
+# TLS endet hier: Caddy holt das Zertifikat selbst und reicht die WebSocket-Verbindung
+# weiter. Gäste tragen wss://<NPC_DOMAIN> ein.
+{$NPC_DOMAIN:spiel.example.org} {
+	reverse_proxy neonpixel:{$NPC_PORT:24560}
+}
