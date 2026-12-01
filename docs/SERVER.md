@@ -46,7 +46,7 @@ tools/server/e2e_docker.sh
 Das Volume `weltstand` liegt im Container unter `/data`. Darin, unter `godot/app_userdata/Neon Pixel City/`:
 
 - `server/<welt>/welt.json`: Uhr, Spieler, Geld, Lage, Token-Hashes
-- `karten/<name>/`: eigene Karten (dieselbe `karte.json` brauchen auch die Gäste)
+- `karten/<name>/`: eigene Karten. Gäste ohne diese Karte laden sie beim Beitritt vom Server (nur `karte.json`, abgelegt als „vom Server“); sie müssen nichts kopieren.
 
 Der Container läuft als Benutzer 10001, startet nach Fehlern neu (`unless-stopped`) und gilt als gesund, wenn er einen WebSocket-Handschlag beantwortet.
 
