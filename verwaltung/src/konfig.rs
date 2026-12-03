@@ -10,6 +10,10 @@ pub struct Konfig {
     pub kopplung: SocketAddr,
     /// `mysql://…`, `datei:<pfad>` oder `speicher`.
     pub db: String,
+    /// Lese-Verbindung (Replik); leer = wie `db`.
+    pub db_lesen: String,
+    /// Kennung dieser Instanz (Logs, Leader-Lease); Standard zufällig.
+    pub instanz: String,
     /// Gemeinsames Geheimnis mit dem Spielserver.
     pub geheimnis: String,
     /// Schlüssel für gespeicherte Zugangsdaten (SMTP-Passwort).
@@ -45,6 +49,8 @@ impl Konfig {
             web: adresse("NPV_WEB", "127.0.0.1:24561")?,
             kopplung: adresse("NPV_KOPPLUNG", "127.0.0.1:24562")?,
             db: var("NPV_DB", "datei:verwaltung.json"),
+            db_lesen: var("NPV_DB_LESEN", ""),
+            instanz: var("NPV_INSTANZ", &format!("npv-{}", crate::geheim::zufall_hex(4))),
             geheimnis: var("NPV_GEHEIMNIS", ""),
             schluessel: var("NPV_SCHLUESSEL", ""),
             daten: var("NPV_DATEN", "daten").into(),
@@ -73,6 +79,8 @@ impl Konfig {
             web: "127.0.0.1:0".parse().unwrap(),
             kopplung: "127.0.0.1:0".parse().unwrap(),
             db: "speicher".into(),
+            db_lesen: String::new(),
+            instanz: format!("test-{}", crate::geheim::zufall_hex(4)),
             geheimnis: "g".repeat(32),
             schluessel: "s".repeat(32),
             daten,

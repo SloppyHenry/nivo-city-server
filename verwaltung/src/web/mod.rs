@@ -7,6 +7,7 @@ mod admin_verwalter;
 mod spiel;
 mod statisch;
 mod wache;
+mod zustand;
 
 use crate::app::Geteilt;
 use crate::kern::Fehler;
@@ -53,6 +54,8 @@ pub fn router(app: Geteilt) -> Router {
         .merge(statisch::routen())
         .nest("/api/admin", admin_routen())
         .nest("/api/spiel", spiel::routen())
+        .layer(axum::middleware::from_fn_with_state(app.clone(), zustand::abgleich))
+        .merge(zustand::routen())
         .layer(axum::extract::DefaultBodyLimit::max(MAX_ANFRAGE))
         .layer(axum::middleware::from_fn(wache::sicherheitskoepfe))
         .with_state(app)

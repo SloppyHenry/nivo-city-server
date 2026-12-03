@@ -6,6 +6,9 @@ use serde::{Deserialize, Serialize};
 use serde_json::Value;
 
 pub const ART: &str = "verwalter";
+pub const ART_SITZUNG: &str = "admin_sitzung";
+/// Die Nutzungszeit einer Sitzung wird höchstens so oft gespeichert.
+const AUFFRISCHEN: i64 = 60;
 /// Sitzung endet nach so langer Untätigkeit.
 pub const UNTAETIG: i64 = 12 * 3600;
 pub const ROLLEN: &[&str] = &["betreiber", "administrator", "moderator", "beobachter"];
@@ -43,7 +46,7 @@ pub struct Verwalter {
     pub zuletzt: i64,
 }
 
-#[derive(Debug, Clone, PartialEq)]
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct AdminSitzung {
     pub name: String,
     pub csrf: String,
@@ -178,7 +181,7 @@ impl Kern {
         self.protokollieren("anmeldung", &format!("Verwaltung: {name} angemeldet"), "", jetzt);
         let token = geheim::zufall_hex(32);
         let s = AdminSitzung { name, csrf: geheim::zufall_hex(16), letzte: jetzt, totp_neu: String::new() };
-        self.admin_sitzungen.insert(geheim::sha256_hex(&token), s.clone());
+        self.admin_sitzung_merken(&geheim::sha256_hex(&token), s.clone());
         Ok((token, s))
     }
 
@@ -188,14 +191,41 @@ impl Kern {
         let s = self.admin_sitzungen.get_mut(&h)?;
         let v = self.verwalter.get(&regeln::schluessel(&s.name)).filter(|v| !v.gesperrt).cloned();
         if jetzt - s.letzte > UNTAETIG || v.is_none() {
-            self.admin_sitzungen.remove(&h);
+            self.admin_abmelden(token);
             return None;
         }
+        let alt = s.letzte;
         s.letzte = jetzt;
-        Some((s.clone(), v?))
+        let s = s.clone();
+        if jetzt - alt >= AUFFRISCHEN {
+            self.admin_sitzung_merken(&h, s.clone());
+        }
+        Some((s, v?))
+    }
+
+    /// Sitzung (unter dem Hash ihres Tokens) im Speicher und in der Ablage.
+    pub fn admin_sitzung_merken(&mut self, hash: &str, s: AdminSitzung) {
+        self.merken(ART_SITZUNG, hash, &s);
+        self.admin_sitzungen.insert(hash.to_string(), s);
+    }
+
+    /// Alle Sitzungen des Verwalters mit Schlüssel `id` beenden.
+    pub fn admin_sitzungen_entfernen(&mut self, id: &str) {
+        let weg: Vec<String> = self
+            .admin_sitzungen
+            .iter()
+            .filter(|(_, s)| regeln::schluessel(&s.name) == id)
+            .map(|(h, _)| h.clone())
+            .collect();
+        for h in weg {
+            self.admin_sitzungen.remove(&h);
+            self.vergessen(ART_SITZUNG, &h);
+        }
     }
 
     pub fn admin_abmelden(&mut self, token: &str) {
-        self.admin_sitzungen.remove(&geheim::sha256_hex(token));
+        let h = geheim::sha256_hex(token);
+        self.admin_sitzungen.remove(&h);
+        self.vergessen(ART_SITZUNG, &h);
     }
 }

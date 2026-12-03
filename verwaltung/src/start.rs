@@ -1,4 +1,4 @@
-//! Dienst zusammensetzen und starten.
+//! Dienst zusammensetzen und starten; Hintergrundjobs nur auf der Leader-Instanz.
 use crate::ablage::Ablage;
 use crate::app::{App, Geteilt};
 use crate::kern::Kern;
@@ -6,32 +6,46 @@ use crate::konfig::Konfig;
 use crate::passwort::Staerke;
 use crate::zeit::jetzt;
 use std::net::SocketAddr;
+use std::sync::atomic::AtomicI64;
+use std::sync::Arc;
 use std::time::Duration;
 
 pub async fn ausfuehren() -> Result<(), String> {
     let konfig = Konfig::aus_umgebung()?;
     let (app, web, kopplung) = starten(konfig).await?;
-    tracing::info!("Verwaltung bereit: Web http://{web}/admin/, Kopplung ws://{kopplung}");
+    tracing::info!(instanz = %app.konfig.instanz, "Verwaltung bereit: Web http://{web}/admin/, Kopplung ws://{kopplung}");
     tokio::spawn(crate::liste_melden::schleife(app.clone()));
-    pflege(app).await;
+    tokio::spawn(pflege(app.clone()));
+    beenden_signal().await;
+    tracing::info!("SIGTERM: speichere und beende");
+    app.barriere().await;
     Ok(())
+}
+
+/// Wartet auf SIGTERM bzw. Strg+C.
+async fn beenden_signal() {
+    #[cfg(unix)]
+    {
+        let mut term = match tokio::signal::unix::signal(tokio::signal::unix::SignalKind::terminate()) {
+            Ok(s) => s,
+            Err(_) => return std::future::pending().await,
+        };
+        tokio::select! { _ = term.recv() => {}, _ = tokio::signal::ctrl_c() => {} }
+    }
+    #[cfg(not(unix))]
+    let _ = tokio::signal::ctrl_c().await;
 }
 
 /// Lädt die Ablage, bindet Web und Kopplung; liefert die belegten Adressen.
 pub async fn starten(konfig: Konfig) -> Result<(Geteilt, SocketAddr, SocketAddr), String> {
-    let mut ablage = Ablage::oeffnen(&konfig.db).await?;
+    let mut ablage = Ablage::oeffnen(&konfig.db, &konfig.db_lesen).await?;
     let (saetze, protokoll, chat) = ablage.laden().await?;
+    let stand = Arc::new(AtomicI64::new(ablage.stand().await?));
     let mut kern = Kern::neu(if konfig.test { Staerke::TEST } else { Staerke::ECHT });
     kern.laden(saetze, protokoll, chat);
-    let (tx, mut rx) = tokio::sync::mpsc::unbounded_channel();
-    tokio::spawn(async move {
-        while let Some(a) = rx.recv().await {
-            if let Err(e) = ablage.schreiben(a).await {
-                tracing::error!("Ablage: {e}");
-            }
-        }
-    });
-    let app = App::neu(kern, tx, konfig.clone());
+    let schreiber = crate::schreiber::starten(ablage, stand.clone());
+    let app = App::neu(kern, schreiber, stand, konfig.clone());
+    app.fuehren(jetzt()).await;
     einrichtung(&app);
     app.einstellungen_schreiben();
     let web = tokio::net::TcpListener::bind(konfig.web).await.map_err(|e| format!("{}: {e}", konfig.web))?;
@@ -43,7 +57,9 @@ pub async fn starten(konfig: Konfig) -> Result<(Geteilt, SocketAddr, SocketAddr)
     tokio::spawn(async move { axum::serve(web, router).await });
     let kop = crate::kopplung::router(app.clone());
     tokio::spawn(async move { axum::serve(kopplung, kop).await });
-    app.mit(|k| k.protokollieren("start", "Verwaltungsdienst gestartet", "", jetzt()));
+    tokio::spawn(fuehrung(app.clone()));
+    tokio::spawn(crate::kopplung::auftraege(app.clone()));
+    app.mit(|k| k.protokollieren("start", &format!("Verwaltungsdienst {} gestartet", konfig.instanz), "", jetzt()));
     Ok((app, web_adr, kop_adr))
 }
 
@@ -65,10 +81,24 @@ fn einrichtung(app: &Geteilt) {
     }
 }
 
-/// Stündlich alte Zeilen löschen.
+/// Leader-Lease alle 10 s erneuern (Ablauf 30 s).
+async fn fuehrung(app: Geteilt) {
+    loop {
+        tokio::time::sleep(Duration::from_secs(10)).await;
+        let vorher = app.ist_leiter();
+        if app.fuehren(jetzt()).await != vorher {
+            tracing::info!(leiter = !vorher, "Leader-Wechsel");
+        }
+    }
+}
+
+/// Stündlich alte Zeilen löschen (nur der Leader).
 async fn pflege(app: Geteilt) {
     loop {
-        app.mit(|k| k.aufraeumen(jetzt()));
+        if app.ist_leiter() {
+            app.abgleichen().await;
+            app.mit(|k| k.aufraeumen(jetzt()));
+        }
         tokio::time::sleep(Duration::from_secs(3600)).await;
     }
 }

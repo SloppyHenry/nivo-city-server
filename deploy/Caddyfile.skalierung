@@ -1,0 +1,20 @@
+# Probe Skalierung (G1e F): zwei Instanzen des Verwaltungsdienstes im Wechsel.
+# Ohne Domain auf Port 8080 (nur HTTP, nur zum Ausprobieren im Heimnetz).
+:8080 {
+	@verwaltung path /admin* /api/* /schrift/* /health /ready /metrics
+	handle @verwaltung {
+		reverse_proxy verwaltung1:24561 verwaltung2:24561 {
+			lb_policy round_robin
+			health_uri /ready
+		}
+	}
+	handle_path /konto/* {
+		rewrite * /api/spiel{uri}
+		reverse_proxy verwaltung1:24561 verwaltung2:24561 {
+			lb_policy round_robin
+		}
+	}
+	handle {
+		reverse_proxy neonpixel:{$NPC_PORT:24560}
+	}
+}

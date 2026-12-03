@@ -1,0 +1,89 @@
+# Probe für die Skalierung (G1e F): zwei Instanzen des Verwaltungsdienstes auf einer
+# MariaDB hinter Caddy im Wechsel. Start aus deploy/ mit denselben Werten in .env:
+#   docker compose -f docker-compose.skalierung.yml up -d --build
+# Prüfen: tools/server/skalierung_probe.sh (Anmeldung über Caddy, Sitzung gilt auf beiden).
+# Der Spielserver koppelt sich an verwaltung1; Aufträge von verwaltung2 laufen über die DB.
+x-daten: &spieldaten "/spiel/godot/app_userdata/Neon Pixel City"
+x-verwaltung: &verwaltung
+  build:
+    context: ..
+    dockerfile: deploy/Dockerfile.verwaltung
+  image: neonpixel-verwaltung:latest
+  init: true
+  restart: unless-stopped
+  volumes:
+    - weltstand:/spiel
+  depends_on:
+    mariadb:
+      condition: service_healthy
+
+x-umgebung: &umgebung
+  NPV_DB: mysql://neonpixel:${MARIADB_PASSWORD:?MARIADB_PASSWORD fehlt}@mariadb:3306/neonpixel
+  NPV_GEHEIMNIS: ${NPV_GEHEIMNIS:?NPV_GEHEIMNIS fehlt}
+  NPV_SCHLUESSEL: ${NPV_SCHLUESSEL:?NPV_SCHLUESSEL fehlt}
+  NPV_ADMIN_NAME: ${NPV_ADMIN_NAME:-}
+  NPV_ADMIN_PASSWORT: ${NPV_ADMIN_PASSWORT:-}
+  NPV_DATEN: *spieldaten
+
+services:
+  neonpixel:
+    build:
+      context: ..
+      dockerfile: deploy/Dockerfile
+    image: neonpixel-server:latest
+    init: true
+    restart: unless-stopped
+    environment:
+      NPC_PORT: ${NPC_PORT:-24560}
+      NPC_MAP: ${NPC_MAP:-neontal}
+      NPC_DIENST: ws://verwaltung1:24562
+      NPC_DIENST_GEHEIMNIS: ${NPV_GEHEIMNIS:?NPV_GEHEIMNIS fehlt}
+    volumes:
+      - weltstand:/data
+    depends_on:
+      - verwaltung1
+
+  verwaltung1:
+    <<: *verwaltung
+    environment:
+      <<: *umgebung
+      NPV_INSTANZ: verwaltung1
+
+  verwaltung2:
+    <<: *verwaltung
+    environment:
+      <<: *umgebung
+      NPV_INSTANZ: verwaltung2
+
+  mariadb:
+    image: mariadb:11
+    restart: unless-stopped
+    environment:
+      MARIADB_DATABASE: neonpixel
+      MARIADB_USER: neonpixel
+      MARIADB_PASSWORD: ${MARIADB_PASSWORD:?MARIADB_PASSWORD fehlt}
+      MARIADB_ROOT_PASSWORD: ${MARIADB_ROOT_PASSWORD:?MARIADB_ROOT_PASSWORD fehlt}
+    healthcheck:
+      test: ["CMD", "healthcheck.sh", "--connect", "--innodb_initialized"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+    volumes:
+      - datenbank:/var/lib/mysql
+
+  caddy:
+    image: caddy:2
+    restart: unless-stopped
+    environment:
+      NPC_PORT: ${NPC_PORT:-24560}
+    ports:
+      - "8080:8080"
+    volumes:
+      - ./Caddyfile.skalierung:/etc/caddy/Caddyfile:ro
+    depends_on:
+      - verwaltung1
+      - verwaltung2
+
+volumes:
+  weltstand:
+  datenbank:

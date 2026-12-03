@@ -54,7 +54,7 @@ pub async fn ausfuehren(pfad: &str) -> Result<(), String> {
     let aenderungen = umwandeln(&daten)?;
     let anzahl = aenderungen.iter().filter(|a| matches!(a, Aenderung::Setzen { art: ART, .. })).count();
     let db = std::env::var("NPV_DB").unwrap_or_else(|_| "datei:verwaltung.json".into());
-    let mut ablage = Ablage::oeffnen(&db).await?;
+    let mut ablage = Ablage::oeffnen(&db, "").await?;
     ablage.schreiben(aenderungen).await?;
     println!("{anzahl} Konten übernommen. Der Dienst lädt sie beim nächsten Start.");
     Ok(())

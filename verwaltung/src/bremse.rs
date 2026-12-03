@@ -10,6 +10,8 @@ const MAX_EINTRAEGE: usize = 10_000;
 #[derive(Default)]
 pub struct Bremse {
     eintraege: HashMap<String, (u32, i64)>,
+    /// Seit dem letzten [`Bremse::aenderungen`] geänderte Schlüssel (für die Ablage).
+    geaendert: Vec<String>,
 }
 
 impl Bremse {
@@ -30,10 +32,30 @@ impl Bremse {
         }
         let e = self.eintraege.entry(schluessel.to_string()).or_insert((0, jetzt));
         *e = (e.0 + 1, jetzt);
+        self.geaendert.push(schluessel.to_string());
     }
 
     pub fn erfolg(&mut self, schluessel: &str) {
-        self.eintraege.remove(schluessel);
+        if self.eintraege.remove(schluessel).is_some() {
+            self.geaendert.push(schluessel.to_string());
+        }
+    }
+
+    /// Eintrag aus der Ablage übernehmen (`[anzahl, seit]`).
+    pub fn setzen(&mut self, schluessel: String, daten: &serde_json::Value) {
+        let n = daten[0].as_u64().unwrap_or(0) as u32;
+        self.eintraege.insert(schluessel, (n, daten[1].as_i64().unwrap_or(0)));
+    }
+
+    /// Geänderte Einträge: (Schlüssel, `Some([anzahl, seit])` oder `None` = gelöscht).
+    pub fn aenderungen(&mut self) -> Vec<(String, Option<serde_json::Value>)> {
+        let mut keys = std::mem::take(&mut self.geaendert);
+        keys.dedup();
+        keys.into_iter().map(|k| (k.clone(), self.eintraege.get(&k).map(|(n, t)| serde_json::json!([n, t])))).collect()
+    }
+
+    pub fn leeren(&mut self) {
+        self.eintraege.clear();
     }
 
     fn aufraeumen(&mut self, jetzt: i64) {

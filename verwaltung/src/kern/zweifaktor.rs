@@ -37,10 +37,12 @@ impl Kern {
 
     /// Neues Geheimnis vormerken; liefert (Geheimnis, otpauth-URL).
     pub fn totp_beginnen(&mut self, token: &str) -> Option<(String, String)> {
-        let s = self.admin_sitzungen.get_mut(&geheim::sha256_hex(token))?;
+        let h = geheim::sha256_hex(token);
+        let mut s = self.admin_sitzungen.get(&h)?.clone();
         let geheimnis = Secret::generate_secret().to_encoded().to_string();
         let url = totp(&geheimnis, &s.name)?.get_url();
         s.totp_neu = geheimnis.clone();
+        self.admin_sitzung_merken(&h, s);
         Some((geheimnis, url))
     }
 

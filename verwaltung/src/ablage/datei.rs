@@ -9,6 +9,8 @@ struct Inhalt {
     saetze: BTreeMap<String, BTreeMap<String, Value>>,
     protokoll: Vec<Eintrag>,
     chat: Vec<ChatZeile>,
+    #[serde(default)]
+    stand: i64,
 }
 
 pub struct DateiAblage {
@@ -18,14 +20,19 @@ pub struct DateiAblage {
 
 impl DateiAblage {
     pub fn oeffnen(pfad: &str) -> Result<DateiAblage, String> {
-        let inhalt = match std::fs::read_to_string(pfad) {
-            Ok(t) => serde_json::from_str(&t).map_err(|e| format!("{pfad} unlesbar: {e}"))?,
-            Err(_) => Inhalt::default(),
-        };
-        Ok(DateiAblage { pfad: pfad.into(), inhalt })
+        Ok(DateiAblage { pfad: pfad.into(), inhalt: lesen(pfad)? })
     }
 
-    pub fn laden(&self) -> super::Bestand {
+    /// Stand in der Datei (mehrere Instanzen auf einer Datei: nur Tests und Probe).
+    pub fn stand(&mut self) -> i64 {
+        if let Ok(i) = lesen(&self.pfad) {
+            self.inhalt = i;
+        }
+        self.inhalt.stand
+    }
+
+    pub fn laden(&mut self) -> super::Bestand {
+        self.stand();
         let saetze = self
             .inhalt
             .saetze
@@ -35,14 +42,24 @@ impl DateiAblage {
         (saetze, self.inhalt.protokoll.clone(), self.inhalt.chat.clone())
     }
 
-    pub fn schreiben(&mut self, aenderungen: Vec<Aenderung>) -> Result<(), String> {
+    pub fn schreiben(&mut self, aenderungen: Vec<Aenderung>) -> Result<i64, String> {
+        self.inhalt = lesen(&self.pfad)?;
         for a in aenderungen {
             anwenden(&mut self.inhalt, a);
         }
+        self.inhalt.stand += 1;
         let text = serde_json::to_string(&self.inhalt).map_err(|e| e.to_string())?;
         let tmp = format!("{}.tmp", self.pfad);
         std::fs::write(&tmp, text).map_err(|e| e.to_string())?;
-        std::fs::rename(&tmp, &self.pfad).map_err(|e| e.to_string())
+        std::fs::rename(&tmp, &self.pfad).map_err(|e| e.to_string())?;
+        Ok(self.inhalt.stand)
+    }
+}
+
+fn lesen(pfad: &str) -> Result<Inhalt, String> {
+    match std::fs::read_to_string(pfad) {
+        Ok(t) => serde_json::from_str(&t).map_err(|e| format!("{pfad} unlesbar: {e}")),
+        Err(_) => Ok(Inhalt::default()),
     }
 }
 

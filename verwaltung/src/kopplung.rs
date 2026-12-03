@@ -35,13 +35,7 @@ async fn leitung(app: Geteilt, mut ws: WebSocket) {
         return;
     }
     let (tx, mut rx) = tokio::sync::mpsc::unbounded_channel::<Value>();
-    *app.spiel.lock().unwrap_or_else(|e| e.into_inner()) = Some(tx.clone());
-    app.mit(|k| {
-        k.messwerte.verbunden = true;
-        k.protokollieren("start", "Spielserver verbunden", "", jetzt());
-    });
-    let werte = app.mit(|k| k.einstellungen.fuer_spiel());
-    let _ = tx.send(json!({"typ": "einstellungen", "werte": werte}));
+    gekoppelt(&app, tx.clone()).await;
     let (mut senden, mut empfangen) = ws.split();
     let schreiber = tokio::spawn(async move {
         while let Some(m) = rx.recv().await {
@@ -53,9 +47,12 @@ async fn leitung(app: Geteilt, mut ws: WebSocket) {
     while let Some(Ok(m)) = empfangen.next().await {
         if let Message::Text(t) = m {
             if let Ok(v) = serde_json::from_str::<Value>(&t) {
+                // Sitzungen und Sperren können von einer anderen Instanz stammen.
+                app.abgleichen().await;
                 if let Some(antwort) = bearbeiten(&app, &v) {
                     let _ = tx.send(antwort);
                 }
+                app.barriere().await;
             }
         }
     }
@@ -63,13 +60,42 @@ async fn leitung(app: Geteilt, mut ws: WebSocket) {
     getrennt(&app);
 }
 
+/// Leitung merken, Kopplung für die anderen Instanzen ablegen, Einstellungen schicken.
+async fn gekoppelt(app: &Geteilt, tx: tokio::sync::mpsc::UnboundedSender<Value>) {
+    *app.spiel.lock().unwrap_or_else(|e| e.into_inner()) = Some(tx.clone());
+    app.abgleichen().await;
+    let instanz = app.konfig.instanz.clone();
+    let werte = app.mit(|k| {
+        k.kopplung_setzen(Some(&instanz));
+        k.messwerte.verbunden = true;
+        k.protokollieren("start", "Spielserver verbunden", "", jetzt());
+        k.einstellungen.fuer_spiel()
+    });
+    let _ = tx.send(json!({"typ": "einstellungen", "werte": werte}));
+}
+
 fn getrennt(app: &Geteilt) {
     *app.spiel.lock().unwrap_or_else(|e| e.into_inner()) = None;
     app.mit(|k| {
+        k.kopplung_setzen(None);
         k.messwerte.verbunden = false;
         k.online.clear();
         k.protokollieren("ausfall", "Verbindung zum Spielserver getrennt", "", jetzt());
     });
+}
+
+/// Aufträge anderer Instanzen an den Spielserver weiterreichen (nur die gekoppelte Instanz).
+pub async fn auftraege(app: Geteilt) {
+    loop {
+        tokio::time::sleep(Duration::from_secs(1)).await;
+        if app.spiel.lock().unwrap_or_else(|e| e.into_inner()).is_none() {
+            continue;
+        }
+        app.abgleichen().await;
+        for msg in app.mit(|k| k.auftraege_nehmen()) {
+            app.an_spiel(msg);
+        }
+    }
 }
 
 /// Eine Nachricht des Spielservers; liefert die Antwort, falls eine nötig ist.

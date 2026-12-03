@@ -1,0 +1,23 @@
+# Verwaltungsdienst (Rust) für Neon Pixel City, G1e. Bauen aus dem Projektordner:
+#   docker build -f deploy/Dockerfile.verwaltung -t neonpixel-verwaltung .
+FROM rust:1-bookworm AS bau
+WORKDIR /bau
+COPY server/ ./
+RUN cargo build --release -p npv-verwaltung
+
+FROM debian:bookworm-slim
+RUN apt-get update && apt-get install -y --no-install-recommends ca-certificates curl \
+    && rm -rf /var/lib/apt/lists/* \
+    && useradd --create-home --uid 10001 neon
+COPY --from=bau /bau/target/release/npv-verwaltung /opt/verwaltung/
+COPY server/verwaltung/web /opt/verwaltung/web
+COPY assets/fonts /opt/verwaltung/schrift
+# Alles Weitere kommt aus Umgebungsvariablen (siehe docs/SERVER.md); Geheimnisse nie hier.
+ENV NPV_WEB=0.0.0.0:24561 NPV_KOPPLUNG=0.0.0.0:24562 \
+    NPV_WEB_DIR=/opt/verwaltung/web NPV_SCHRIFT_DIR=/opt/verwaltung/schrift NPV_PROXY=1
+USER neon
+WORKDIR /opt/verwaltung
+EXPOSE 24561/tcp 24562/tcp
+HEALTHCHECK --interval=15s --timeout=5s --start-period=20s --retries=3 \
+  CMD ["curl", "-fsS", "http://127.0.0.1:24561/ready"]
+ENTRYPOINT ["/opt/verwaltung/npv-verwaltung"]

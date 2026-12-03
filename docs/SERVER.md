@@ -75,3 +75,32 @@ Beim ersten Beitritt eines Namens vergibt der Server ein Token; der Gast speiche
 ## 6. Stoppen und Sichern
 
 `docker compose stop` beendet den Prozess ohne Abschiedsrunde; gespeichert wird bei jedem Verlassen und spätestens alle 5 s, mehr geht nicht verloren. Sichern heißt: das Volume kopieren.
+
+## 7. Server-Verwaltung (G1e)
+
+Zum Spielserver gehören der **Verwaltungsdienst** (`server/verwaltung/`, Rust) mit MariaDB und optional die öffentliche **Serverliste** (`server/liste/`). `deploy/docker-compose.yml` startet Spielserver, Dienst und MariaDB gemeinsam.
+
+**Pflichtwerte in `deploy/.env`** (nie ins Repository): `NPV_GEHEIMNIS` und `NPV_SCHLUESSEL` (je mindestens 32 zufällige Zeichen, z. B. `openssl rand -hex 32`), `MARIADB_PASSWORD`, `MARIADB_ROOT_PASSWORD`. Optional `NPV_ADMIN_NAME` und `NPV_ADMIN_PASSWORT` für den ersten Betreiber; sonst steht beim ersten Start ein Einrichtungscode im Log (`docker compose logs verwaltung`).
+
+| Variable (Dienst) | Bedeutung | Standard |
+|---|---|---|
+| `NPV_WEB` | Oberfläche und APIs | `127.0.0.1:24561` (im Image `0.0.0.0:24561`) |
+| `NPV_KOPPLUNG` | Kopplung mit dem Spielserver (nie veröffentlichen) | `127.0.0.1:24562` |
+| `NPV_DB` / `NPV_DB_LESEN` | `mysql://…` (bzw. `datei:<pfad>` zum Entwickeln); Lese-URL für eine Replik | – / wie `NPV_DB` |
+| `NPV_DATEN` | Benutzerordner des Spielservers (Karten, `server/einstellungen.json`) | `daten` |
+| `NPV_INSTANZ` | Kennung in Logs und Leader-Lease | zufällig |
+| `NPV_LOG` | `json` (Standard) oder `text` | `json` |
+| `NPV_PROXY` | `1`: `X-Forwarded-For` des Proxys glauben | `0` (im Image `1`) |
+| `NPV_KOORDINATOR_URL`, `_KID`, `_SCHLUESSEL` | Vorbereitung G1f, noch ohne Wirkung | leer |
+
+**Einrichten:** `http://127.0.0.1:24561/admin/` auf dem Server-Rechner (bzw. `https://<domain>/admin/` mit Profil `wss`). In „Einstellungen“ unter `konten_url` die Adresse der Spiel-API eintragen, z. B. `https://<domain>/konto`; das Spiel meldet seine Spieler dann dort an. Ohne HTTPS nimmt das Spiel Passwörter nur von diesem Rechner an.
+
+**E-Mail:** SMTP-Zugang unter „E-Mail“ (Passwort verschlüsselt gespeichert, nie angezeigt). Zum Ausprobieren ohne echte Mails: `python3 tools/dev/fake_smtp.py` und Host `127.0.0.1`, Port `2525`, Sicherheit „keine“.
+
+**Karten:** Im Bau-Modus „Exportieren“ erzeugt `<name>.npkarte`; unter „Karten“ hochladen und aktiv setzen (wirkt nach Neustart).
+
+**Serverliste:** `docker compose --profile liste up -d` startet sie auf Port 24570. Öffentliche Server tragen in der Verwaltung `oeffentlich`, `oeffentliche_adresse` (`wss://…`) und `listendienst` (z. B. `https://liste.example.org`) ein; im Spiel unter „Mehrspieler → Server suchen …“ dieselbe Listen-Adresse.
+
+**Betrieb:** `/health` (Prozess lebt), `/ready` (Datenbank erreichbar), `/metrics` (Prometheus). SIGTERM speichert ausstehende Änderungen und beendet. Skalierungs-Probe mit zwei Instanzen: `docker compose -f docker-compose.skalierung.yml up -d --build`, danach `tools/server/skalierung_probe.sh`.
+
+**Konten aus G1d übernehmen:** `docker compose run --rm verwaltung konten-uebernehmen "/spiel/godot/app_userdata/Neon Pixel City/server/konten.json"` (Kontendatei des Spielservers); alte Passwörter bleiben gültig und werden bei der nächsten Anmeldung auf Argon2id umgestellt.

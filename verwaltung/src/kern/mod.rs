@@ -43,6 +43,12 @@ pub enum Aenderung {
     },
 }
 
+pub const ART_BREMSE: &str = "bremse";
+/// Auftrag an den Spielserver, den eine Instanz ohne Kopplung für die gekoppelte ablegt.
+pub const ART_AUFTRAG: &str = "auftrag";
+/// Welche Instanz gerade mit dem Spielserver gekoppelt ist (ID `spiel`).
+pub const ART_KOPPLUNG: &str = "kopplung";
+
 /// Gespeicherter Datensatz beim Laden: Art, ID, Daten.
 pub type Satz = (String, String, Value);
 
@@ -64,6 +70,10 @@ pub struct Kern {
     pub bremse: Bremse,
     pub staerke: Option<Staerke>,
     pub ausgang: Vec<Aenderung>,
+    /// Abgelegte Aufträge an den Spielserver (ID, Nachricht).
+    pub auftraege: Vec<(String, Value)>,
+    /// Instanz mit der Kopplung zum Spielserver, falls eine gekoppelt ist.
+    pub kopplung_bei: Option<String>,
     naechste_chat_id: u64,
 }
 
@@ -84,6 +94,10 @@ impl Kern {
                 konten::ART_SITZUNG => einfuegen(&mut self.sitzungen, id, daten),
                 konten::ART_CODE => einfuegen(&mut self.codes, id, daten),
                 verwalter::ART => einfuegen(&mut self.verwalter, id, daten),
+                verwalter::ART_SITZUNG => einfuegen(&mut self.admin_sitzungen, id, daten),
+                ART_BREMSE => self.bremse.setzen(id, &daten),
+                ART_AUFTRAG => self.auftraege.push((id, daten)),
+                ART_KOPPLUNG => self.kopplung_bei = daten.as_str().map(String::from),
                 einladungen::ART => einfuegen(&mut self.einladungen, id, daten),
                 einstellungen::ART => self.einstellungen.laden(&id, daten),
                 messwerte::ART => self.messwerte.hoechst_gesamt = daten.as_i64().unwrap_or(0),
@@ -95,14 +109,65 @@ impl Kern {
         self.chat = chat.into();
     }
 
-    /// Ausgang leeren und zurückgeben.
+    /// Gespeicherte Sätze neu übernehmen, weil eine andere Instanz geschrieben hat.
+    /// Laufzeitwerte (Messwerte, online, Einrichtungscode) bleiben.
+    pub fn neu_laden(&mut self, saetze: Vec<Satz>, protokoll: Vec<Eintrag>, chat: Vec<ChatZeile>) {
+        self.konten.clear();
+        self.sitzungen.clear();
+        self.codes.clear();
+        self.verwalter.clear();
+        self.admin_sitzungen.clear();
+        self.einladungen.clear();
+        self.bremse.leeren();
+        self.auftraege.clear();
+        self.kopplung_bei = None;
+        let chat_id = self.naechste_chat_id;
+        self.laden(saetze, protokoll, chat);
+        self.naechste_chat_id = self.naechste_chat_id.max(chat_id);
+    }
+
+    /// Ausgang leeren und zurückgeben (mit den Änderungen der Bremse).
     pub fn ausgang(&mut self) -> Vec<Aenderung> {
+        for (id, daten) in self.bremse.aenderungen() {
+            self.ausgang.push(match daten {
+                Some(daten) => Aenderung::Setzen { art: ART_BREMSE, id, daten },
+                None => Aenderung::Loeschen { art: ART_BREMSE, id },
+            });
+        }
         std::mem::take(&mut self.ausgang)
     }
 
     fn merken<T: Serialize>(&mut self, art: &'static str, id: &str, wert: &T) {
         let daten = serde_json::to_value(wert).unwrap_or(Value::Null);
         self.ausgang.push(Aenderung::Setzen { art, id: id.to_string(), daten });
+    }
+
+    /// Auftrag für die gekoppelte Instanz ablegen.
+    pub fn auftrag_ablegen(&mut self, id: &str, msg: Value) {
+        self.ausgang.push(Aenderung::Setzen { art: ART_AUFTRAG, id: id.to_string(), daten: msg.clone() });
+        self.auftraege.push((id.to_string(), msg));
+    }
+
+    /// Abgelegte Aufträge übernehmen (nur die gekoppelte Instanz) und aus der Ablage löschen.
+    pub fn auftraege_nehmen(&mut self) -> Vec<Value> {
+        let alle = std::mem::take(&mut self.auftraege);
+        alle.into_iter()
+            .map(|(id, msg)| {
+                self.vergessen(ART_AUFTRAG, &id);
+                msg
+            })
+            .collect()
+    }
+
+    /// Diese Instanz (`Some`) bzw. keine (`None`) ist mit dem Spielserver gekoppelt.
+    pub fn kopplung_setzen(&mut self, instanz: Option<&str>) {
+        self.kopplung_bei = instanz.map(String::from);
+        match instanz {
+            Some(i) => {
+                self.ausgang.push(Aenderung::Setzen { art: ART_KOPPLUNG, id: "spiel".into(), daten: Value::from(i) })
+            }
+            None => self.vergessen(ART_KOPPLUNG, "spiel"),
+        }
     }
 
     fn vergessen(&mut self, art: &'static str, id: &str) {

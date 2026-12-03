@@ -1,5 +1,21 @@
 # TLS endet hier: Caddy holt das Zertifikat selbst und reicht die WebSocket-Verbindung
 # weiter. Gäste tragen wss://<NPC_DOMAIN> ein.
+# G1e: Verwaltung (/admin, /api) und Spiel-API (/konto) gehen an den Verwaltungsdienst.
 {$NPC_DOMAIN:spiel.example.org} {
-	reverse_proxy neonpixel:{$NPC_PORT:24560}
+	handle /admin* {
+		reverse_proxy verwaltung:24561
+	}
+	handle /api/* {
+		reverse_proxy verwaltung:24561
+	}
+	handle /schrift/* {
+		reverse_proxy verwaltung:24561
+	}
+	handle_path /konto/* {
+		rewrite * /api/spiel{uri}
+		reverse_proxy verwaltung:24561
+	}
+	handle {
+		reverse_proxy neonpixel:{$NPC_PORT:24560}
+	}
 }

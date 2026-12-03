@@ -17,7 +17,12 @@ pub struct Dienst {
 
 pub async fn starten() -> Dienst {
     let daten = std::env::temp_dir().join(format!("npv_e2e_{}", npv_verwaltung::geheim::zufall_hex(4)));
-    let (app, web, kopplung) = npv_verwaltung::start::starten(Konfig::test(daten.clone())).await.unwrap();
+    mit_konfig(Konfig::test(daten)).await
+}
+
+pub async fn mit_konfig(k: Konfig) -> Dienst {
+    let daten = k.daten.clone();
+    let (app, web, kopplung) = npv_verwaltung::start::starten(k).await.unwrap();
     Dienst { app, web, kopplung, http: reqwest::Client::new(), cookie: String::new(), csrf: String::new(), daten }
 }
 

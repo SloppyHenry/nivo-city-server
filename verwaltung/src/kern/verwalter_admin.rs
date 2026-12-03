@@ -40,7 +40,7 @@ impl Kern {
         v.gesperrt = gesperrt;
         self.verwalter_merken(v);
         if gesperrt {
-            self.admin_sitzungen.retain(|_, s| regeln::schluessel(&s.name) != id);
+            self.admin_sitzungen_entfernen(&id);
         }
         self.protokollieren(
             "admin",
@@ -59,7 +59,7 @@ impl Kern {
         }
         self.verwalter.remove(&id);
         self.vergessen(super::verwalter::ART, &id);
-        self.admin_sitzungen.retain(|_, s| regeln::schluessel(&s.name) != id);
+        self.admin_sitzungen_entfernen(&id);
         self.protokollieren("admin", &format!("{von}: Verwalter {name} gelöscht"), "", jetzt);
         Ok(())
     }

@@ -55,7 +55,10 @@ pub async fn einmal(app: &Geteilt, client: &reqwest::Client) -> bool {
 pub async fn schleife(app: Geteilt) {
     let client = reqwest::Client::builder().timeout(Duration::from_secs(10)).build().expect("HTTP-Client");
     loop {
-        einmal(&app, &client).await;
+        if app.ist_leiter() {
+            app.abgleichen().await;
+            einmal(&app, &client).await;
+        }
         tokio::time::sleep(Duration::from_secs(60)).await;
     }
 }

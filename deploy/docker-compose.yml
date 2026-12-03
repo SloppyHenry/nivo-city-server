@@ -1,6 +1,11 @@
-# Start aus dem Ordner deploy/ (vorher tools/server/export.sh):
-#   docker compose up -d --build                  Heimnetz, ws://<rechner>:24560
-#   docker compose --profile wss up -d --build    zusätzlich Caddy mit wss://$NPC_DOMAIN
+# Start aus dem Ordner deploy/ (vorher tools/server/export.sh), Werte in deploy/.env (nie im Repo):
+#   docker compose up -d --build                  Spielserver, Verwaltung, MariaDB (Heimnetz)
+#   docker compose --profile wss up -d --build    zusätzlich Caddy mit HTTPS/wss://$NPC_DOMAIN
+#   docker compose --profile liste up -d --build  zusätzlich die öffentliche Serverliste
+# Pflicht in .env: NPV_GEHEIMNIS, NPV_SCHLUESSEL (je ≥ 32 Zeichen), MARIADB_PASSWORD,
+# MARIADB_ROOT_PASSWORD. Ohne NPV_ADMIN_PASSWORT steht der Einrichtungscode im Log.
+x-daten: &spieldaten "/spiel/godot/app_userdata/Neon Pixel City"
+
 services:
   neonpixel:
     build:
@@ -14,11 +19,64 @@ services:
       NPC_MAP: ${NPC_MAP:-neontal}
       NPC_WORLD: ${NPC_WORLD:-}
       NPC_MAX: ${NPC_MAX:-16}
+      NPC_DIENST: ws://verwaltung:24562
+      NPC_DIENST_GEHEIMNIS: ${NPV_GEHEIMNIS:?NPV_GEHEIMNIS fehlt}
     ports:
       # Nur über den Proxy erreichbar machen: NPC_BIND=127.0.0.1
       - "${NPC_BIND:-0.0.0.0}:${NPC_PORT:-24560}:${NPC_PORT:-24560}"
     volumes:
       - weltstand:/data
+    depends_on:
+      - verwaltung
+
+  verwaltung:
+    build:
+      context: ..
+      dockerfile: deploy/Dockerfile.verwaltung
+    image: neonpixel-verwaltung:latest
+    init: true
+    restart: unless-stopped
+    environment:
+      NPV_DB: mysql://neonpixel:${MARIADB_PASSWORD:?MARIADB_PASSWORD fehlt}@mariadb:3306/neonpixel
+      NPV_GEHEIMNIS: ${NPV_GEHEIMNIS:?NPV_GEHEIMNIS fehlt}
+      NPV_SCHLUESSEL: ${NPV_SCHLUESSEL:?NPV_SCHLUESSEL fehlt}
+      NPV_ADMIN_NAME: ${NPV_ADMIN_NAME:-}
+      NPV_ADMIN_PASSWORT: ${NPV_ADMIN_PASSWORT:-}
+      NPV_DATEN: *spieldaten
+    ports:
+      # Verwaltung von außen nur über Caddy (HTTPS); lokal zum Einrichten:
+      - "127.0.0.1:${NPV_PORT:-24561}:24561"
+    volumes:
+      - weltstand:/spiel
+    depends_on:
+      mariadb:
+        condition: service_healthy
+
+  mariadb:
+    image: mariadb:11
+    restart: unless-stopped
+    environment:
+      MARIADB_DATABASE: neonpixel
+      MARIADB_USER: neonpixel
+      MARIADB_PASSWORD: ${MARIADB_PASSWORD:?MARIADB_PASSWORD fehlt}
+      MARIADB_ROOT_PASSWORD: ${MARIADB_ROOT_PASSWORD:?MARIADB_ROOT_PASSWORD fehlt}
+    healthcheck:
+      test: ["CMD", "healthcheck.sh", "--connect", "--innodb_initialized"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+    volumes:
+      - datenbank:/var/lib/mysql
+
+  liste:
+    build:
+      context: ..
+      dockerfile: deploy/Dockerfile.liste
+    image: neonpixel-liste:latest
+    profiles: [liste]
+    restart: unless-stopped
+    ports:
+      - "${NPL_PORT:-24570}:24570"
 
   caddy:
     image: caddy:2
@@ -36,8 +94,10 @@ services:
       - caddy_config:/config
     depends_on:
       - neonpixel
+      - verwaltung
 
 volumes:
   weltstand:
+  datenbank:
   caddy_data:
   caddy_config:

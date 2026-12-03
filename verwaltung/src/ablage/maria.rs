@@ -5,6 +5,8 @@ use sqlx::Row;
 
 pub struct MariaAblage {
     pool: MySqlPool,
+    /// Lese-Verbindungen (`NPV_DB_LESEN`, z. B. eine Replik); sonst dieselben.
+    lesen: MySqlPool,
 }
 
 fn fehler(e: impl std::fmt::Display) -> String {
@@ -12,14 +14,45 @@ fn fehler(e: impl std::fmt::Display) -> String {
 }
 
 impl MariaAblage {
-    pub async fn oeffnen(url: &str) -> Result<MariaAblage, String> {
+    /// Verbindet und führt die Migrationen aus (sqlx sperrt dabei, sie laufen genau einmal).
+    pub async fn oeffnen(url: &str, lese_url: &str) -> Result<MariaAblage, String> {
         let pool = MySqlPoolOptions::new().max_connections(4).connect(url).await.map_err(fehler)?;
         sqlx::migrate!("./migrations").run(&pool).await.map_err(fehler)?;
-        Ok(MariaAblage { pool })
+        let lesen = if lese_url.is_empty() || lese_url == url {
+            pool.clone()
+        } else {
+            MySqlPoolOptions::new().max_connections(4).connect(lese_url).await.map_err(fehler)?
+        };
+        Ok(MariaAblage { pool, lesen })
+    }
+
+    pub async fn stand(&self) -> Result<i64, String> {
+        sqlx::query_scalar("SELECT wert FROM stand WHERE id = 1").fetch_one(&self.pool).await.map_err(fehler)
+    }
+
+    pub async fn fuehren(&self, name: &str, instanz: &str, jetzt: i64, dauer: i64) -> Result<bool, String> {
+        sqlx::query(
+            "INSERT INTO fuehrung (name, instanz, bis) VALUES (?, ?, ?) ON DUPLICATE KEY UPDATE \
+             instanz = IF(bis < ? OR instanz = VALUES(instanz), VALUES(instanz), instanz), \
+             bis = IF(instanz = VALUES(instanz), VALUES(bis), bis)",
+        )
+        .bind(name)
+        .bind(instanz)
+        .bind(jetzt + dauer)
+        .bind(jetzt)
+        .execute(&self.pool)
+        .await
+        .map_err(fehler)?;
+        let wer: String = sqlx::query_scalar("SELECT instanz FROM fuehrung WHERE name = ?")
+            .bind(name)
+            .fetch_one(&self.pool)
+            .await
+            .map_err(fehler)?;
+        Ok(wer == instanz)
     }
 
     pub async fn laden(&self) -> Result<super::Bestand, String> {
-        let zeilen = sqlx::query("SELECT art, id, daten FROM saetze").fetch_all(&self.pool).await.map_err(fehler)?;
+        let zeilen = sqlx::query("SELECT art, id, daten FROM saetze").fetch_all(&self.lesen).await.map_err(fehler)?;
         let saetze = zeilen
             .iter()
             .filter_map(|r| {
@@ -28,7 +61,7 @@ impl MariaAblage {
             })
             .collect();
         let p = sqlx::query("SELECT zeit, art, text, konto FROM protokoll ORDER BY nr DESC LIMIT 20000")
-            .fetch_all(&self.pool)
+            .fetch_all(&self.lesen)
             .await
             .map_err(fehler)?;
         let mut protokoll: Vec<Eintrag> = p
@@ -37,7 +70,7 @@ impl MariaAblage {
             .collect();
         protokoll.reverse();
         let c = sqlx::query("SELECT id, zeit, konto, name, text FROM chat ORDER BY id")
-            .fetch_all(&self.pool)
+            .fetch_all(&self.lesen)
             .await
             .map_err(fehler)?;
         let chat = c
@@ -53,12 +86,16 @@ impl MariaAblage {
         Ok((saetze, protokoll, chat))
     }
 
-    pub async fn schreiben(&self, aenderungen: Vec<Aenderung>) -> Result<(), String> {
+    pub async fn schreiben(&self, aenderungen: Vec<Aenderung>) -> Result<i64, String> {
         let mut tx = self.pool.begin().await.map_err(fehler)?;
         for q in aenderungen.into_iter().flat_map(abfragen) {
             q.execute(&mut *tx).await.map_err(fehler)?;
         }
-        tx.commit().await.map_err(fehler)
+        sqlx::query("UPDATE stand SET wert = wert + 1 WHERE id = 1").execute(&mut *tx).await.map_err(fehler)?;
+        let stand: i64 =
+            sqlx::query_scalar("SELECT wert FROM stand WHERE id = 1").fetch_one(&mut *tx).await.map_err(fehler)?;
+        tx.commit().await.map_err(fehler)?;
+        Ok(stand)
     }
 }
 
@@ -105,7 +142,7 @@ mod tests {
             eprintln!("übersprungen: NPV_TEST_DB nicht gesetzt");
             return;
         };
-        let m = super::MariaAblage::oeffnen(&url).await.expect("Verbindung");
+        let m = super::MariaAblage::oeffnen(&url, "").await.expect("Verbindung");
         let id = crate::geheim::zufall_hex(4);
         m.schreiben(vec![crate::kern::Aenderung::Setzen {
             art: "test",
