@@ -1,5 +1,6 @@
 //! Spiel-API: Die Anmeldemaske des Spiels spricht hierüber (HTTPS) mit dem Dienst.
 use super::{ok, Adresse, Antwort, Problem};
+use crate::anmeldequelle::Anfrage;
 use crate::app::Geteilt;
 use crate::kern::Fehler;
 use crate::zeit::jetzt;
@@ -39,7 +40,7 @@ fn bremsen(app: &Geteilt, art: &str, ip: &str) -> Result<(), Problem> {
 }
 
 async fn info(State(app): State<Geteilt>) -> Antwort {
-    Ok(Json(app.mit(|k| json!({"registrierung": k.einstellungen.text("registrierung"), "mail": k.mail_moeglich(), "name": k.einstellungen.text("name")}))))
+    Ok(Json(app.mit(|k| json!({"registrierung": k.einstellungen.text("registrierung"), "mail": k.mail_moeglich(), "name": k.einstellungen.text("name"), "anmeldung": app.quelle.art()}))))
 }
 
 #[derive(Deserialize)]
@@ -71,7 +72,8 @@ struct Anmelden {
 }
 
 async fn anmelden(State(app): State<Geteilt>, Adresse(ip): Adresse, Json(a): Json<Anmelden>) -> Antwort {
-    let a = app.mit(|k| k.anmelden(&a.kennung, &a.passwort, a.bleiben, &ip, jetzt()))?;
+    let anfrage = Anfrage { kennung: &a.kennung, passwort: &a.passwort, bleiben: a.bleiben, adresse: &ip };
+    let a = app.mit(|k| app.quelle.anmelden(k, &anfrage, jetzt()))?;
     Ok(Json(json!(a)))
 }
 

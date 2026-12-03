@@ -73,3 +73,24 @@ mod tests {
         assert!(!gleich("abc", "abcd"));
     }
 }
+
+/// Zufällige UUID v4 (stabile Konto-IDs, auch für die spätere zentrale Identität).
+pub fn uuid_v4() -> String {
+    let mut b = [0u8; 16];
+    rand::thread_rng().fill_bytes(&mut b);
+    b[6] = (b[6] & 0x0f) | 0x40;
+    b[8] = (b[8] & 0x3f) | 0x80;
+    let h = hex::encode(b);
+    format!("{}-{}-{}-{}-{}", &h[0..8], &h[8..12], &h[12..16], &h[16..20], &h[20..32])
+}
+
+#[cfg(test)]
+mod uuid_tests {
+    #[test]
+    fn uuid_hat_form_und_version() {
+        let u = super::uuid_v4();
+        assert_eq!(u.len(), 36);
+        assert_eq!(&u[14..15], "4");
+        assert_ne!(u, super::uuid_v4());
+    }
+}

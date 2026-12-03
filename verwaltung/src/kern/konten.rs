@@ -103,7 +103,7 @@ impl Kern {
         if self.einstellungen.text("registrierung") == "einladung" {
             self.einladung_einloesen(einladung, &nick, jetzt)?;
         }
-        let id = format!("{PREFIX}{}", geheim::zufall_hex(8));
+        let id = geheim::uuid_v4();
         let hash = passwort::erzeugen(pw, self.staerke());
         let konto =
             Konto { id: id.clone(), nick, email, passwort: hash, angelegt: jetzt, zuletzt: jetzt, ..Konto::default() };

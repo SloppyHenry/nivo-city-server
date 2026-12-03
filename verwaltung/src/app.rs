@@ -10,6 +10,7 @@ pub struct App {
     kern: Mutex<Kern>,
     schreiber: UnboundedSender<Vec<Aenderung>>,
     pub konfig: Konfig,
+    pub quelle: Box<dyn crate::anmeldequelle::Anmeldequelle>,
     /// Leitung zum verbundenen Spielserver; `None`, solange keiner verbunden ist.
     pub spiel: Mutex<Option<UnboundedSender<Value>>>,
 }
@@ -18,7 +19,8 @@ pub type Geteilt = Arc<App>;
 
 impl App {
     pub fn neu(kern: Kern, schreiber: UnboundedSender<Vec<Aenderung>>, konfig: Konfig) -> Geteilt {
-        Arc::new(App { kern: Mutex::new(kern), schreiber, konfig, spiel: Mutex::new(None) })
+        let quelle = crate::anmeldequelle::waehlen(&konfig.koordinator_url);
+        Arc::new(App { kern: Mutex::new(kern), schreiber, konfig, quelle, spiel: Mutex::new(None) })
     }
 
     /// Kern benutzen; Änderungen gehen danach an die Ablage.

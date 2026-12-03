@@ -105,7 +105,7 @@ pub fn bearbeiten(app: &Geteilt, v: &Value) -> Option<Value> {
 fn token(app: &Geteilt, v: &Value) -> Value {
     let t = jetzt();
     let token = v["token"].as_str().unwrap_or("");
-    match app.mit(|k| k.beitritt(token, t)) {
+    match app.mit(|k| app.quelle.beitritt(k, token, t)) {
         Beitritt::Ja { konto, nick } => {
             let stumm = app.mit(|k| k.konten.get(&konto).map_or(0, |a| a.stumm_bis));
             json!({"typ": "token_ok", "anfrage": v["anfrage"], "konto": konto, "nick": nick, "stumm_bis": stumm})

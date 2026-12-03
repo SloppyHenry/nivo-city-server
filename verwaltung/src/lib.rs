@@ -2,6 +2,7 @@
 //! Chat, E-Mail, Karten und die Web-Oberfläche neben dem Godot-Spielserver.
 #![warn(clippy::too_many_lines)]
 pub mod ablage;
+pub mod anmeldequelle;
 pub mod app;
 pub mod bremse;
 pub mod geheim;

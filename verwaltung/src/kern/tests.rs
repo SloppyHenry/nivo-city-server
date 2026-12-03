@@ -18,7 +18,7 @@ fn anna(k: &mut Kern) -> konten::Angemeldet {
 fn registrieren_und_anmelden() {
     let mut k = kern();
     let a = anna(&mut k);
-    assert!(a.konto.starts_with("konto_"));
+    assert_eq!(a.konto.len(), 36, "UUID als Konto-ID");
     assert_eq!(k.registrieren("anna", "x@example.org", "geheim12345", "", true, T).unwrap_err().feld, "nick");
     assert_eq!(k.registrieren("Ben", "ANNA@example.org", "geheim12345", "", true, T).unwrap_err().feld, "email");
     assert!(k.anmelden("anna@example.org", "geheim12345", false, "1.2.3.4", T).is_ok());

@@ -25,6 +25,10 @@ pub struct Konfig {
     pub hinter_proxy: bool,
     /// Schnelle Hashes (nur Tests).
     pub test: bool,
+    /// Vorbereitung G1f: Koordinator-Adresse, Key-ID, öffentlicher Ed25519-Schlüssel (base64).
+    pub koordinator_url: String,
+    pub koordinator_kid: String,
+    pub koordinator_schluessel: String,
 }
 
 fn var(k: &str, standard: &str) -> String {
@@ -50,6 +54,9 @@ impl Konfig {
             admin_passwort: var("NPV_ADMIN_PASSWORT", ""),
             hinter_proxy: var("NPV_PROXY", "0") == "1",
             test: var("NPV_TEST", "0") == "1",
+            koordinator_url: var("NPV_KOORDINATOR_URL", ""),
+            koordinator_kid: var("NPV_KOORDINATOR_KID", ""),
+            koordinator_schluessel: var("NPV_KOORDINATOR_SCHLUESSEL", ""),
         };
         if k.geheimnis.len() < 32 {
             return Err("NPV_GEHEIMNIS fehlt oder ist kürzer als 32 Zeichen".into());
@@ -75,6 +82,9 @@ impl Konfig {
             admin_passwort: String::new(),
             hinter_proxy: false,
             test: true,
+            koordinator_url: String::new(),
+            koordinator_kid: String::new(),
+            koordinator_schluessel: String::new(),
         }
     }
 }
