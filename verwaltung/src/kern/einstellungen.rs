@@ -61,17 +61,16 @@ pub const ALLE: &[Beschreibung] = &[
     e!("port", "server", "Spiel-Port", Zahl { min: 1024, max: 65535 }, 24560, true, true),
     e!("max_spieler", "server", "Höchstzahl Spieler", Zahl { min: 1, max: 64 }, 16, false, true),
     e!("beitritt_passwort", "server", "Beitrittspasswort (leer = keins)", Text { max: 64 }, "", false, true),
-    e!("karte", "server", "Karte", Text { max: 40 }, "neontal", true, true),
     e!(
-        "untaetig_minuten",
+        "konten_url",
         "server",
-        "Trennen nach Untätigkeit (min, 0 = nie)",
-        Zahl { min: 0, max: 1440 },
-        0,
+        "Konten-Seite für Spieler (z. B. https://spiel.example.org/konto)",
+        Text { max: 200 },
+        "",
         false,
         true
     ),
-    e!("startgeld", "server", "Startgeld (CR)", Zahl { min: 0, max: 100000 }, 200, false, true),
+    e!("karte", "server", "Karte", Text { max: 40 }, "neontal", true, true),
     e!("oeffentlich", "liste", "In der Serverliste zeigen", Schalter, false, false, false),
     e!(
         "oeffentliche_adresse",

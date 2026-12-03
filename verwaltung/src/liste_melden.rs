@@ -22,15 +22,23 @@ pub fn meldung(app: &Geteilt) -> Option<(String, Value)> {
     })
 }
 
+/// Einmal melden, falls öffentlich; liefert true bei Erfolg.
+pub async fn einmal(app: &Geteilt, client: &reqwest::Client) -> bool {
+    let Some((ziel, m)) = meldung(app) else { return false };
+    let url = format!("{}/melden", ziel.trim_end_matches('/'));
+    match client.post(&url).json(&m).send().await.and_then(|r| r.error_for_status()) {
+        Ok(_) => true,
+        Err(e) => {
+            tracing::warn!("Listendienst nicht erreicht: {e}");
+            false
+        }
+    }
+}
+
 pub async fn schleife(app: Geteilt) {
     let client = reqwest::Client::builder().timeout(Duration::from_secs(10)).build().expect("HTTP-Client");
     loop {
-        if let Some((ziel, m)) = meldung(&app) {
-            let url = format!("{}/melden", ziel.trim_end_matches('/'));
-            if let Err(e) = client.post(&url).json(&m).send().await.and_then(|r| r.error_for_status()) {
-                tracing::warn!("Listendienst nicht erreicht: {e}");
-            }
-        }
+        einmal(&app, &client).await;
         tokio::time::sleep(Duration::from_secs(60)).await;
     }
 }
