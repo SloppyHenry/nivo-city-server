@@ -17,17 +17,34 @@ pub fn meldung(app: &Geteilt) -> Option<(String, Value)> {
             "adresse": e.text("oeffentliche_adresse"), "spieler": k.online.len(),
             "max": e.zahl("max_spieler"), "karte": k.messwerte.karte,
             "passwort": !e.text("beitritt_passwort").is_empty(), "version": VERSION,
+            "regeln": if e.wahr("whitelist") { vec!["whitelist"] } else { vec![] },
         });
         Some((e.text("listendienst"), m))
     })
 }
 
+/// Ablage des Server-Tokens vom Listendienst (beweist, dass die Adresse uns gehört).
+fn token_datei(app: &Geteilt) -> std::path::PathBuf {
+    app.konfig.daten.join("server").join("liste_token")
+}
+
 /// Einmal melden, falls öffentlich; liefert true bei Erfolg.
 pub async fn einmal(app: &Geteilt, client: &reqwest::Client) -> bool {
-    let Some((ziel, m)) = meldung(app) else { return false };
+    let Some((ziel, mut m)) = meldung(app) else { return false };
+    let datei = token_datei(app);
+    m["token"] = json!(std::fs::read_to_string(&datei).unwrap_or_default().trim());
     let url = format!("{}/melden", ziel.trim_end_matches('/'));
     match client.post(&url).json(&m).send().await.and_then(|r| r.error_for_status()) {
-        Ok(_) => true,
+        Ok(r) => {
+            let antwort: Value = r.json().await.unwrap_or_default();
+            if let Some(neu) = antwort["token"].as_str() {
+                let _ = std::fs::create_dir_all(datei.parent().unwrap_or(&datei));
+                if let Err(e) = std::fs::write(&datei, neu) {
+                    tracing::warn!("Listen-Token nicht gespeichert: {e}");
+                }
+            }
+            true
+        }
         Err(e) => {
             tracing::warn!("Listendienst nicht erreicht: {e}");
             false

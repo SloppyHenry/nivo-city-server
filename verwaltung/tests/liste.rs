@@ -24,4 +24,5 @@ async fn oeffentlich_ja_privat_nein() {
     let s = holen().await;
     assert_eq!(s["server"][0]["name"], "Nachtstadt");
     assert_eq!(s["server"][0]["passwort"], true);
+    assert!(npv_verwaltung::liste_melden::einmal(&d.app, &c).await, "zweite Meldung mit gespeichertem Token");
 }
