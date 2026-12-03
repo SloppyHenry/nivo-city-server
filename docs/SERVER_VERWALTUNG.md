@@ -4,6 +4,8 @@ Stand 2026-11-30. **Nichts davon ist gebaut.** Gehört zum Multiplayer (Etappe G
 
 ## 1. Entschieden
 
+- **2026-12-03:** Konten liegen zentral beim Koordinator, nicht mehr je Server (`ANMELDUNG.md`). Der Verwaltungsdienst je Server verwaltet Spielerdaten, Rollen, Bann, Whitelist, Regeln, Karten, Chat, Logs und Messwerte, aber keine Passwörter; Ausnahme lokale Konten im Offline-/LAN-Modus.
+
 - Eine Web-Oberfläche, in der man den Server einstellt und Benutzer, Auslastung, Zahl der Spieler online usw. sieht.
 - Sie kommt aus einem **eigenen Verwaltungsdienst** neben dem Spielserver (Abschnitt 4).
 - Der Dienst wird in **Rust** geschrieben, die Datenbank ist **MariaDB** (oder verwandt).
