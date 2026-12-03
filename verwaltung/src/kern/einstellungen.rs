@@ -6,6 +6,8 @@ use serde_json::{json, Value};
 use std::collections::BTreeMap;
 
 pub const ART: &str = "einstellung";
+/// Zentraler Listendienst (Koordinator), auf den alle Server standardmäßig zeigen.
+pub const LISTENDIENST: &str = "http://nahero.de:24570";
 
 #[derive(Debug, Clone, Copy, Serialize)]
 #[serde(tag = "art", rename_all = "lowercase")]
@@ -81,7 +83,7 @@ pub const ALLE: &[Beschreibung] = &[
         false,
         false
     ),
-    e!("listendienst", "liste", "Listendienst", Text { max: 200 }, "http://127.0.0.1:24570", false, false),
+    e!("listendienst", "liste", "Listendienst", Text { max: 200 }, LISTENDIENST, false, false),
     e!("registrierung", "zugang", "Registrierung", Wahl { werte: &["einladung", "offen"] }, "einladung", false, false),
     e!("whitelist", "zugang", "Nur Konten auf der Whitelist", Schalter, false, false, false),
     e!("email_bestaetigung", "zugang", "E-Mail-Bestätigung vor dem Spielen", Schalter, true, false, false),
@@ -105,6 +107,25 @@ pub const ALLE: &[Beschreibung] = &[
     e!("smtp_absender", "email", "Absender", Text { max: 200 }, "", false, false),
 ];
 
+/// Standardwert; `NPV_VORGABE_<SCHLUESSEL>` aus der Umgebung ersetzt ihn (Installer).
+/// Gespeicherte Werte gehen immer vor.
+pub fn vorgabe(b: &Beschreibung) -> Value {
+    let name = format!("NPV_VORGABE_{}", b.schluessel.to_uppercase());
+    std::env::var(name).ok().and_then(|t| aus_text(b, &t)).unwrap_or_else(|| (b.standard)())
+}
+
+fn aus_text(b: &Beschreibung, t: &str) -> Option<Value> {
+    if t.is_empty() {
+        return None;
+    }
+    let v = match b.form {
+        Zahl { .. } => json!(t.trim().parse::<i64>().ok()?),
+        Schalter => json!(matches!(t.trim(), "1" | "true" | "ja")),
+        _ => json!(t),
+    };
+    pruefen(b, &v).is_ok().then_some(v)
+}
+
 pub fn beschreibung(k: &str) -> Option<&'static Beschreibung> {
     ALLE.iter().find(|b| b.schluessel == k)
 }
@@ -123,7 +144,7 @@ impl Werte {
     }
 
     pub fn wert(&self, k: &str) -> Value {
-        self.werte.get(k).cloned().or_else(|| beschreibung(k).map(|b| (b.standard)())).unwrap_or(Value::Null)
+        self.werte.get(k).cloned().or_else(|| beschreibung(k).map(vorgabe)).unwrap_or(Value::Null)
     }
 
     pub fn text(&self, k: &str) -> String {
@@ -201,5 +222,21 @@ impl Kern {
     /// Ist ein SMTP-Zugang eingetragen?
     pub fn mail_moeglich(&self) -> bool {
         !self.einstellungen.text("smtp_host").is_empty() && !self.einstellungen.text("smtp_absender").is_empty()
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn vorgabe_aus_text_wird_geprueft() {
+        let b = |k| beschreibung(k).unwrap();
+        assert_eq!(aus_text(b("max_spieler"), "32"), Some(json!(32)));
+        assert_eq!(aus_text(b("max_spieler"), "999"), None);
+        assert_eq!(aus_text(b("oeffentlich"), "ja"), Some(json!(true)));
+        assert_eq!(aus_text(b("name"), "Mein Server"), Some(json!("Mein Server")));
+        assert_eq!(aus_text(b("registrierung"), "kaputt"), None);
+        assert_eq!(aus_text(b("name"), ""), None);
     }
 }

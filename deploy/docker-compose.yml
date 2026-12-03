@@ -1,17 +1,16 @@
-# Start aus dem Ordner deploy/ (vorher tools/server/export.sh), Werte in deploy/.env (nie im Repo):
-#   docker compose up -d --build                  Spielserver, Verwaltung, MariaDB (Heimnetz)
+# Start aus dem Ordner deploy/ (oder per deploy/install.sh), Werte in deploy/.env (nie im Repo):
+#   docker compose up -d --build                  Verwaltung und MariaDB
+#   docker compose --profile spiel up -d          zusätzlich der Spielserver (Image
+#                                                 neonpixel-server:latest aus dem Spiel-Repo)
 #   docker compose --profile wss up -d --build    zusätzlich Caddy mit HTTPS/wss://$NPC_DOMAIN
-#   docker compose --profile liste up -d --build  zusätzlich die öffentliche Serverliste
 # Pflicht in .env: NPV_GEHEIMNIS, NPV_SCHLUESSEL (je ≥ 32 Zeichen), MARIADB_PASSWORD,
 # MARIADB_ROOT_PASSWORD. Ohne NPV_ADMIN_PASSWORT steht der Einrichtungscode im Log.
 x-daten: &spieldaten "/spiel/godot/app_userdata/Neon Pixel City"
 
 services:
   neonpixel:
-    build:
-      context: ..
-      dockerfile: deploy/Dockerfile
     image: neonpixel-server:latest
+    profiles: [spiel]
     init: true
     restart: unless-stopped
     environment:
@@ -43,6 +42,15 @@ services:
       NPV_ADMIN_NAME: ${NPV_ADMIN_NAME:-}
       NPV_ADMIN_PASSWORT: ${NPV_ADMIN_PASSWORT:-}
       NPV_DATEN: *spieldaten
+      # Vorgaben aus dem Installer; in der Weboberfläche geänderte Werte gehen vor.
+      NPV_VORGABE_NAME: ${NPV_VORGABE_NAME:-}
+      NPV_VORGABE_BESCHREIBUNG: ${NPV_VORGABE_BESCHREIBUNG:-}
+      NPV_VORGABE_MAX_SPIELER: ${NPC_MAX:-}
+      NPV_VORGABE_KARTE: ${NPC_MAP:-}
+      NPV_VORGABE_REGISTRIERUNG: ${NPV_VORGABE_REGISTRIERUNG:-}
+      NPV_VORGABE_OEFFENTLICH: ${NPV_VORGABE_OEFFENTLICH:-}
+      NPV_VORGABE_OEFFENTLICHE_ADRESSE: ${NPV_VORGABE_OEFFENTLICHE_ADRESSE:-}
+      NPV_VORGABE_LISTENDIENST: ${NPV_VORGABE_LISTENDIENST:-}
     ports:
       # Verwaltung von außen nur über Caddy (HTTPS); lokal zum Einrichten:
       - "127.0.0.1:${NPV_PORT:-24561}:24561"
@@ -68,16 +76,6 @@ services:
     volumes:
       - datenbank:/var/lib/mysql
 
-  liste:
-    build:
-      context: ..
-      dockerfile: deploy/Dockerfile.liste
-    image: neonpixel-liste:latest
-    profiles: [liste]
-    restart: unless-stopped
-    ports:
-      - "${NPL_PORT:-24570}:24570"
-
   caddy:
     image: caddy:2
     profiles: [wss]
@@ -93,7 +91,6 @@ services:
       - caddy_data:/data
       - caddy_config:/config
     depends_on:
-      - neonpixel
       - verwaltung
 
 volumes:
