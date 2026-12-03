@@ -112,6 +112,8 @@ Versionen werden beim Bau festgelegt.
 | Erreichbar | nur im Heimnetz | Internet; Verwaltung nur über HTTPS, Datenbank nie von außen |
 | Start | Dienst, MariaDB und Spielserver gemeinsam, z. B. mit Docker Compose | ebenso, damit der Umzug nur Konfiguration ändert |
 
+**Skalierung (vorbereitet, betrieben zunächst auf einer Maschine):** Verwaltungsdienst und Koordinator laufen als zustandslose Instanzen; Sitzungen, Ratenbremse, Sperren und Mail-Warteschlange liegen in MariaDB. Dateien über eine Speicher-Schnittstelle (Verzeichnis jetzt, S3-kompatibel später). Hintergrundjobs und die Kopplung zum Spielserver übernimmt nur die Leader-Instanz (Lease-Tabelle in der Datenbank). Migrationen laufen einmal und idempotent, IDs sind UUIDs, Zeiten UTC, Lese- und Schreib-URL getrennt einstellbar. Jede Instanz bietet `/health`, `/ready`, `/metrics` (Prometheus), fährt bei SIGTERM geordnet herunter und schreibt JSON-Logs mit Instanz-ID. Probe: Compose-Variante mit zwei Instanzen hinter Caddy. Einzelheiten: `AUFTRAG_SPIELER.md`, Etappe G1e, „Skalierung“.
+
 Adressen, Ports und Zugangsdaten stehen in einer Konfigurationsdatei bzw. Umgebungsvariablen, nie im Repository. Sicherungen von Datenbank und Spielständen gehören zum Betrieb.
 
 ## 5. Vorgeschlagene Schritte innerhalb G12
