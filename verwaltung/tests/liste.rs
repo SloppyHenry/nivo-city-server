@@ -1,14 +1,33 @@
-//! Öffentlicher Server erscheint im Listendienst, privater nicht.
+//! Öffentlicher Server meldet sich beim Listendienst (hier ein Ersatz), privater nicht.
 mod hilfe;
+use axum::{
+    routing::{get, post},
+    Json, Router,
+};
 use serde_json::json;
-use std::net::SocketAddr;
+use serde_json::Value;
+use std::sync::{Arc, Mutex};
+
+/// Ersatz für den Listendienst: merkt sich die letzte Meldung.
+fn ersatz() -> Router {
+    let s: Arc<Mutex<Vec<Value>>> = Arc::default();
+    let (a, b) = (s.clone(), s);
+    Router::new()
+        .route(
+            "/melden",
+            post(move |Json(m): Json<Value>| async move {
+                *a.lock().unwrap() = vec![m];
+                Json(json!({"token": "t"}))
+            }),
+        )
+        .route("/server", get(move || async move { Json(json!({"server": b.lock().unwrap().clone()})) }))
+}
 
 #[tokio::test]
 async fn oeffentlich_ja_privat_nein() {
     let l = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
     let liste = l.local_addr().unwrap();
-    let app = npv_liste::router(Default::default()).into_make_service_with_connect_info::<SocketAddr>();
-    tokio::spawn(async move { axum::serve(l, app).await });
+    tokio::spawn(async move { axum::serve(l, ersatz()).await });
     let mut d = hilfe::starten().await;
     d.als_betreiber().await;
     d.app.mit(|k| k.messwerte.verbunden = true);
@@ -24,5 +43,6 @@ async fn oeffentlich_ja_privat_nein() {
     let s = holen().await;
     assert_eq!(s["server"][0]["name"], "Nachtstadt");
     assert_eq!(s["server"][0]["passwort"], true);
+    assert_eq!(s["server"][0]["token"], "", "erste Meldung ohne Token");
     assert!(npv_verwaltung::liste_melden::einmal(&d.app, &c).await, "zweite Meldung mit gespeichertem Token");
 }

@@ -1,9 +1,9 @@
 #!/usr/bin/env python3
-"""Prüft die Dateigrenze (300 Zeilen) für Rust, JS, CSS und HTML unter server/."""
+"""Prüft die Dateigrenze (300 Zeilen) für Rust, JS, CSS und HTML im Repo."""
 import pathlib
 import sys
 
-WURZEL = pathlib.Path(__file__).resolve().parents[2] / "server"
+WURZEL = pathlib.Path(__file__).resolve().parents[2]
 MAX = 300
 zu_lang = [
     (p, n)

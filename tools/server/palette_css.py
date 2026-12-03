@@ -1,15 +1,16 @@
 #!/usr/bin/env python3
-"""Erzeugt server/verwaltung/web/css/farben.css aus src/core/neon_palette.gd.
+"""Erzeugt verwaltung/web/css/farben.css aus src/core/neon_palette.gd.
 
 Die Oberfläche benutzt nur diese Variablen; der Unit-Test test_admin_palette.gd
 prüft, dass die Datei zur Palette passt.  Aufruf: tools/server/palette_css.py
 """
+import os
 import pathlib
 import re
 
 WURZEL = pathlib.Path(__file__).resolve().parents[2]
-QUELLE = WURZEL / "src/core/neon_palette.gd"
-ZIEL = WURZEL / "server/verwaltung/web/css/farben.css"
+QUELLE = pathlib.Path(os.environ.get("LOWLIGHT_GAME", WURZEL.parent / "lowlight")) / "src/core/neon_palette.gd"
+ZIEL = WURZEL / "verwaltung/web/css/farben.css"
 NAMEN = [
     "NIGHT_SKY", "FOG", "AMBIENT", "HORIZON_GLOW", "SIGN_PANEL", "ASPHALT", "SIDEWALK",
     "CURB", "UI_TEXT", "UI_TEXT_DIM", "NEON_PINK", "NEON_CYAN", "NEON_YELLOW",

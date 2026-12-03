@@ -29,6 +29,5 @@ reqwest = { version = "0.12", default-features = false, features = ["json", "rus
 tokio-tungstenite = "0.24"
 
 [dev-dependencies]
-npv-liste = { path = "../liste" }
 tower = { version = "0.5", features = ["util"] }
 http-body-util = "0.1"
