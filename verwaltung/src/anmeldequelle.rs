@@ -54,7 +54,8 @@ impl Anmeldequelle for Koordinator {
     }
 
     fn beitritt(&self, kern: &mut Kern, token: &str, jetzt: i64) -> Beitritt {
-        let i = match self.pruefen(token, jetzt) {
+        let adresse = kern.einstellungen.text("oeffentliche_adresse");
+        let i = match self.pruefen(token, jetzt, adresse.trim()) {
             Ok(i) => i,
             Err(grund) => return Beitritt::Nein(grund),
         };

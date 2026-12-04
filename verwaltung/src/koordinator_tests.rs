@@ -6,8 +6,15 @@ use axum::{routing::get, Json, Router};
 use ed25519_dalek::{Signer, SigningKey};
 use std::sync::{Arc, Mutex};
 
+const ADR: &str = "wss://spiel.example.org";
+
 fn ausstellen(k: &SigningKey, sub: i64, exp: i64) -> String {
-    let json = serde_json::to_vec(&json!({"sub": sub, "name": "nova", "v": 0, "exp": exp})).unwrap();
+    ausstellen_mit(k, sub, 0, exp, ADR)
+}
+
+fn ausstellen_mit(k: &SigningKey, sub: i64, v: i64, exp: i64, aud: &str) -> String {
+    let i = json!({"sub": sub, "name": "nova", "v": v, "exp": exp, "aud": aud});
+    let json = serde_json::to_vec(&i).unwrap();
     format!("{}.{}", B64.encode(&json), B64.encode(k.sign(&json).to_bytes()))
 }
 
@@ -35,6 +42,7 @@ async fn echt_falsch_abgelaufen_gesperrt() {
     assert!(ko.abgleichen(&c).await.is_empty());
     assert!(ko.hat_schluessel(), "Schlüssel beim Start geholt");
     let mut kern = Kern::default();
+    kern.einstellungen.laden("oeffentliche_adresse", json!(ADR));
     let echt = ausstellen(&k, 7, 100);
     assert!(
         matches!(quelle.beitritt(&mut kern, &echt, 50), Beitritt::Ja { konto, nick } if konto == "k7" && nick == "nova")
@@ -58,6 +66,23 @@ async fn echt_falsch_abgelaufen_gesperrt() {
 fn lokal_ohne_url_und_ohne_schluessel_abgewiesen() {
     assert_eq!(waehlen("").art(), "lokal");
     let ko = Koordinator::neu("http://127.0.0.1:1");
-    assert!(ko.pruefen("a.b", 0).is_err());
+    assert!(ko.pruefen("a.b", 0, ADR).is_err());
     assert!(!ko.schluessel_setzen("kaputt"));
+}
+
+#[test]
+fn zielserver_und_kontoversion() {
+    let k = SigningKey::generate(&mut rand::rngs::OsRng);
+    let ko = Koordinator::neu("http://127.0.0.1:1");
+    assert!(ko.schluessel_setzen(&B64.encode(k.verifying_key().to_bytes())));
+    assert!(ko.pruefen(&ausstellen_mit(&k, 1, 0, 100, ADR), 50, ADR).is_ok(), "gleiche Adresse");
+    let fremd = ausstellen_mit(&k, 1, 0, 100, "wss://anderer.example.org");
+    assert!(ko.pruefen(&fremd, 50, ADR).unwrap_err().contains("diesen Server"), "andere Adresse");
+    assert!(ko.pruefen(&ausstellen_mit(&k, 1, 0, 100, ""), 50, ADR).is_err(), "leeres aud");
+    assert!(ko.pruefen(&ausstellen_mit(&k, 1, 0, 100, ADR), 50, "").is_err(), "eigene Adresse fehlt");
+    assert!(ko.pruefen(&ausstellen_mit(&k, 1, 2, 100, ADR), 50, ADR).is_ok(), "neuere Version");
+    let alt = ausstellen_mit(&k, 1, 1, 100, ADR);
+    assert!(ko.pruefen(&alt, 50, ADR).unwrap_err().contains("veraltet"), "ältere Version nach neuerer");
+    ko.versionen_setzen([(2, 5)]);
+    assert!(ko.pruefen(&ausstellen_mit(&k, 2, 4, 100, ADR), 50, ADR).is_err(), "vom Koordinator gemeldet");
 }
