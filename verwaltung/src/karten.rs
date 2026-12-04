@@ -1,14 +1,11 @@
 //! Karten-Bündel (`*.npkarte`) prüfen und im Kartenordner des Spielservers ablegen.
 //! Format: `{format: "nivo-city-karte", version: 1, name, dateien: {datei: base64}}`.
-//! Pakete von vor der Umbenennung (`"neonpixel-karte"`) werden weiter angenommen.
 use base64::{engine::general_purpose::STANDARD as B64, Engine};
 use serde::Serialize;
 use serde_json::Value;
 use std::path::{Path, PathBuf};
 
 pub const FORMAT: &str = "nivo-city-karte";
-/// Formatname vor der Umbenennung.
-pub const FORMAT_ALT: &str = "neonpixel-karte";
 pub const MAX_BYTES: usize = 16 * 1024 * 1024;
 pub const EINGEBAUT: &str = "neontal";
 const DATEIEN: &[&str] = &["karte.json", "hoehe.png", "viertel.png", "vorschau.png"];
@@ -31,7 +28,7 @@ pub fn gueltige_id(id: &str) -> bool {
 
 /// Bündel prüfen; liefert (Ordnername, Dateien).
 pub fn entpacken(b: &Value) -> Result<(String, Dateien), String> {
-    if (b["format"] != FORMAT && b["format"] != FORMAT_ALT) || b["version"] != 1 {
+    if b["format"] != FORMAT || b["version"] != 1 {
         return Err("Kein Karten-Bündel (format/version)".into());
     }
     let id = b["name"].as_str().unwrap_or("");
@@ -153,13 +150,5 @@ mod tests {
         b["dateien"]["hoehe.png"] = json!(B64.encode("kein png"));
         assert!(entpacken(&b).is_err());
         assert!(entpacken(&buendel("ok", &json!({"name": "ohne knoten"}))).is_err());
-    }
-
-    #[test]
-    fn altes_formatname_wird_angenommen() {
-        let karte = json!({"version": 2, "name": "Alt", "knoten": []});
-        let mut b = buendel("alttal", &karte);
-        b["format"] = json!(FORMAT_ALT);
-        assert!(entpacken(&b).is_ok());
     }
 }
