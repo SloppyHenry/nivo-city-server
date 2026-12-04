@@ -15,6 +15,6 @@
 		}
 	}
 	handle {
-		reverse_proxy neonpixel:{$NPC_PORT:24560}
+		reverse_proxy spielserver:{$NPC_PORT:24560}
 	}
 }
