@@ -31,5 +31,5 @@ curl -fsSL https://raw.githubusercontent.com/SloppyHenry/lowlight-server/main/de
 - Datenbank und Chats liegen verschlüsselt. **`deploy/.env` und `deploy/geheim/mariadb.key` mit sichern:** ohne sie sind Datenbank und Sicherungen unlesbar (Einzelheiten: `docs/SERVER.md`, Abschnitt 6).
 - Die Angaben sind Vorgaben: Was später in der Weboberfläche (`/admin`) geändert wird, gilt.
 - Server in der Serverliste melden sich beim zentralen Listendienst `http://nahero.de:24570`.
-- Der Spielserver braucht das Image `neonpixel-server:latest` aus dem Spiel-Repo; fehlt es, wird er übersprungen.
+- Der Spielserver kommt als fertiges Image `ghcr.io/sloppyhenry/lowlight-spielserver` aus der CI des Spiel-Repos (privat: Token mit `read:packages`).
 - Schon ausgecheckt: `sudo deploy/install.sh [--domain …] [--spiel]`, entfernen mit `sudo deploy/install.sh --entfernen [--daten-loeschen]`.

@@ -30,7 +30,7 @@ frage NPC_MAP "Karte" "neontal"
 frage NPV_VORGABE_REGISTRIERUNG "Registrierung (einladung/offen)" "einladung"
 frage LOWLIGHT_DOMAIN "Domain für HTTPS/wss (leer = ohne, nur Heimnetz)" ""
 frage LOWLIGHT_LISTE "In der öffentlichen Serverliste zeigen? (j/n)" "n"
-frage LOWLIGHT_SPIEL "Spielserver mitstarten? Braucht das Image neonpixel-server (j/n)" "j"
+frage LOWLIGHT_SPIEL "Spielserver mitstarten? (j/n)" "j"
 frage NPV_ADMIN_NAME "Name des Admin-Kontos" "admin"
 if [ -z "${NPV_ADMIN_PASSWORT:-}" ] && [ "${LOWLIGHT_JA:-0}" != 1 ]; then
   read -r -s -p "Admin-Passwort (leer = Einrichtungscode im Log): " NPV_ADMIN_PASSWORT <"$TTY"; echo

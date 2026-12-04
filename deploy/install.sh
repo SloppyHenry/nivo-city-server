@@ -77,12 +77,20 @@ done
 
 PROFILE=""
 if [ "$SPIEL" -eq 1 ]; then
+  # Fertiges Image aus der CI des Spiel-Repos laden (LOWLIGHT_SPIEL_IMAGE überschreibt);
+  # ein lokal gebautes neonpixel-server:latest bleibt, wenn der Download scheitert.
+  BILD="${LOWLIGHT_SPIEL_IMAGE:-ghcr.io/sloppyhenry/lowlight-spielserver:latest}"
+  if [ -n "${GITHUB_TOKEN:-}" ]; then
+    echo "$GITHUB_TOKEN" | docker login ghcr.io -u token --password-stdin >/dev/null 2>&1 || true
+  fi
+  if docker pull "$BILD"; then
+    docker tag "$BILD" neonpixel-server:latest
+  fi
   if docker image inspect neonpixel-server:latest >/dev/null 2>&1; then
     PROFILE="$PROFILE --profile spiel"
   else
-    echo "Warnung: Image neonpixel-server:latest fehlt, Spielserver wird übersprungen."
-    echo "  Im Spiel-Repo bauen: tools/server/export.sh && docker build -f deploy/Dockerfile -t neonpixel-server ."
-    echo "  Danach dieses Skript erneut mit --spiel aufrufen."
+    echo "Warnung: Spielserver-Image $BILD nicht ladbar (privat? GITHUB_TOKEN mit read:packages setzen)."
+    echo "  Spielserver wird übersprungen; danach dieses Skript erneut mit --spiel aufrufen."
   fi
 fi
 grep -q '^NPC_DOMAIN=' "$ENV" && PROFILE="$PROFILE --profile wss"
