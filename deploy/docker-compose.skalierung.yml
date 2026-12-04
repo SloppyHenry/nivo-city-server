@@ -3,7 +3,7 @@
 #   docker compose -f docker-compose.skalierung.yml up -d --build
 # Prüfen: tools/server/skalierung_probe.sh (Anmeldung über Caddy, Sitzung gilt auf beiden).
 # Der Spielserver koppelt sich an verwaltung1; Aufträge von verwaltung2 laufen über die DB.
-x-daten: &spieldaten "/spiel/godot/app_userdata/Neon Pixel City"
+x-daten: &spieldaten "/spiel/godot/app_userdata/Nivo City"
 x-verwaltung: &verwaltung
   build:
     context: ..

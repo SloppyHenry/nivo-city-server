@@ -5,7 +5,7 @@
 #   docker compose --profile wss up -d --build    zusätzlich Caddy mit HTTPS/wss://$NPC_DOMAIN
 # Pflicht in .env: NPV_GEHEIMNIS, NPV_SCHLUESSEL (je ≥ 32 Zeichen), MARIADB_PASSWORD,
 # MARIADB_ROOT_PASSWORD. Ohne NPV_ADMIN_PASSWORT steht der Einrichtungscode im Log.
-x-daten: &spieldaten "/spiel/godot/app_userdata/Neon Pixel City"
+x-daten: &spieldaten "/spiel/godot/app_userdata/Nivo City"
 
 services:
   neonpixel:

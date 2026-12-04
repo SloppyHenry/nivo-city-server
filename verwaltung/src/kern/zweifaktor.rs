@@ -4,7 +4,7 @@ use super::{Ergebnis, Fehler, Kern};
 use crate::{geheim, regeln};
 use totp_rs::{Algorithm, Secret, TOTP};
 
-const AUSSTELLER: &str = "Neon Pixel City";
+const AUSSTELLER: &str = "Nivo City";
 
 fn totp(geheimnis: &str, name: &str) -> Option<TOTP> {
     let bytes = Secret::Encoded(geheimnis.to_string()).to_bytes().ok()?;

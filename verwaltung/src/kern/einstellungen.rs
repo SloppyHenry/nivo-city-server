@@ -57,9 +57,9 @@ macro_rules! e {
 
 use Form::*;
 pub const ALLE: &[Beschreibung] = &[
-    e!("name", "server", "Servername", Text { max: 40 }, "Neon Pixel City", false, true),
+    e!("name", "server", "Servername", Text { max: 40 }, "Nivo City", false, true),
     e!("beschreibung", "server", "Beschreibung", Text { max: 200 }, "", false, true),
-    e!("begruessung", "server", "Begrüßung", Text { max: 200 }, "Willkommen in Neon Pixel City!", false, true),
+    e!("begruessung", "server", "Begrüßung", Text { max: 200 }, "Willkommen in Nivo City!", false, true),
     e!("port", "server", "Spiel-Port", Zahl { min: 1024, max: 65535 }, 24560, true, true),
     e!("max_spieler", "server", "Höchstzahl Spieler", Zahl { min: 1, max: 64 }, 16, false, true),
     e!("beitritt_passwort", "server", "Beitrittspasswort (leer = keins)", Text { max: 64 }, "", false, true),

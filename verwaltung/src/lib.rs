@@ -1,4 +1,4 @@
-//! Verwaltungsdienst von Neon Pixel City: Konten, Verwalter, Einstellungen, Protokoll,
+//! Verwaltungsdienst von Nivo City: Konten, Verwalter, Einstellungen, Protokoll,
 //! Chat, E-Mail, Karten und die Web-Oberfläche neben dem Godot-Spielserver.
 #![warn(clippy::too_many_lines)]
 pub mod ablage;
