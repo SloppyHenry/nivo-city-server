@@ -18,7 +18,7 @@ x-verwaltung: &verwaltung
       condition: service_healthy
 
 x-umgebung: &umgebung
-  NPV_DB: mysql://${NPV_DB_NUTZER:-nivocity}:${MARIADB_PASSWORD:?MARIADB_PASSWORD fehlt}@mariadb:3306/${NPV_DB_NAME:-nivocity}
+  NPV_DB: mysql://nivocity:${MARIADB_PASSWORD:?MARIADB_PASSWORD fehlt}@mariadb:3306/nivocity
   NPV_GEHEIMNIS: ${NPV_GEHEIMNIS:?NPV_GEHEIMNIS fehlt}
   NPV_SCHLUESSEL: ${NPV_SCHLUESSEL:?NPV_SCHLUESSEL fehlt}
   NPV_ADMIN_NAME: ${NPV_ADMIN_NAME:-}
@@ -59,8 +59,8 @@ services:
     image: mariadb:11
     restart: unless-stopped
     environment:
-      MARIADB_DATABASE: ${NPV_DB_NAME:-nivocity}
-      MARIADB_USER: ${NPV_DB_NUTZER:-nivocity}
+      MARIADB_DATABASE: nivocity
+      MARIADB_USER: nivocity
       MARIADB_PASSWORD: ${MARIADB_PASSWORD:?MARIADB_PASSWORD fehlt}
       MARIADB_ROOT_PASSWORD: ${MARIADB_ROOT_PASSWORD:?MARIADB_ROOT_PASSWORD fehlt}
     healthcheck:
