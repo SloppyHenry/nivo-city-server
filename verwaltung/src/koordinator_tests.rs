@@ -86,3 +86,20 @@ fn zielserver_und_kontoversion() {
     ko.versionen_setzen([(2, 5)]);
     assert!(ko.pruefen(&ausstellen_mit(&k, 2, 4, 100, ADR), 50, ADR).is_err(), "vom Koordinator gemeldet");
 }
+
+#[tokio::test]
+async fn versionen_aus_sperrliste() {
+    let k = SigningKey::generate(&mut rand::rngs::OsRng);
+    let b64 = B64.encode(k.verifying_key().to_bytes());
+    let r = Router::new()
+        .route("/schluessel", get(move || async move { Json(json!({"schluessel": b64})) }))
+        .route("/sperren", get(|| async { Json(json!({"gesperrt": [], "versionen": {"3": 2}})) }));
+    let l = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
+    let ko = Koordinator::neu(&format!("http://{}", l.local_addr().unwrap()));
+    tokio::spawn(async move { axum::serve(l, r).await });
+    ko.abgleichen(&reqwest::Client::new()).await;
+    let alt = ausstellen_mit(&k, 3, 1, 100, ADR);
+    assert!(ko.pruefen(&alt, 50, ADR).unwrap_err().contains("veraltet"), "v unter versionen[sub]");
+    assert!(ko.pruefen(&ausstellen_mit(&k, 3, 2, 100, ADR), 50, ADR).is_ok(), "aktuelle Version");
+    assert!(ko.pruefen(&ausstellen_mit(&k, 4, 0, 100, ADR), 50, ADR).is_ok(), "fehlt = 0");
+}
