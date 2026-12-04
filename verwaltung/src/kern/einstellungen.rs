@@ -88,7 +88,15 @@ pub const ALLE: &[Beschreibung] = &[
     e!("whitelist", "zugang", "Nur Konten auf der Whitelist", Schalter, false, false, false),
     e!("email_bestaetigung", "zugang", "E-Mail-Bestätigung vor dem Spielen", Schalter, true, false, false),
     e!("chat", "chat", "Chat an", Schalter, true, false, true),
-    e!("chat_tage", "chat", "Chat aufbewahren (Tage)", Zahl { min: 1, max: 365 }, 7, false, false),
+    e!(
+        "chat_stunden",
+        "chat",
+        "Chat aufbewahren (Stunden, 0 = nicht speichern)",
+        Zahl { min: 0, max: 8760 },
+        168,
+        false,
+        false
+    ),
     e!("chat_zeilen", "chat", "Chat höchstens (Zeilen)", Zahl { min: 100, max: 100000 }, 5000, false, false),
     e!("protokoll_tage", "protokoll", "Protokoll aufbewahren (Tage)", Zahl { min: 1, max: 365 }, 30, false, false),
     e!("smtp_host", "email", "SMTP-Server", Text { max: 200 }, "", false, false),
@@ -138,6 +146,11 @@ pub struct Werte {
 
 impl Werte {
     pub fn laden(&mut self, k: &str, v: Value) {
+        // Früher `chat_tage` (1–365); ein gespeichertes `chat_stunden` geht vor.
+        if let ("chat_tage", Some(tage)) = (k, v.as_i64()) {
+            self.werte.entry("chat_stunden".into()).or_insert((tage.clamp(0, 365) * 24).into());
+            return;
+        }
         if beschreibung(k).is_some_and(|b| pruefen(b, &v).is_ok()) {
             self.werte.insert(k.into(), v);
         }

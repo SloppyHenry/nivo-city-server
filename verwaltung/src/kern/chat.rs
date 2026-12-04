@@ -23,6 +23,10 @@ impl Kern {
             name: crate::regeln::reiner_text(name, 40),
             text: crate::regeln::reiner_text(text, 200),
         };
+        // 0 Stunden: Chat nur weitergeben, nichts ablegen.
+        if self.einstellungen.zahl("chat_stunden") == 0 {
+            return id;
+        }
         self.chat.push_back(z.clone());
         self.ausgang.push(Aenderung::Chat(z));
         let max = self.einstellungen.zahl("chat_zeilen").max(1) as usize;

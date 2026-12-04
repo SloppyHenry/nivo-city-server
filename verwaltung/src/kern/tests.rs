@@ -210,3 +210,28 @@ fn protokoll_filter_und_chat_grenzen() {
     assert!(k.chat.is_empty(), "nach 7 Tagen weg");
     assert!(k.ausgang().iter().any(|a| matches!(a, Aenderung::Aufraeumen { .. })));
 }
+
+#[test]
+fn chat_frist_in_stunden_und_null() {
+    let mut k = kern();
+    k.einstellen(json!({"chat_stunden": 2}).as_object().unwrap(), "x", T).unwrap();
+    k.chat_ablegen("konto_x", "Anna", "frisch", T);
+    k.aufraeumen(T + 3600);
+    assert_eq!(k.chat.len(), 1, "nach 1 Stunde noch da");
+    k.aufraeumen(T + 3 * 3600);
+    assert!(k.chat.is_empty(), "nach 3 Stunden weg");
+    k.einstellen(json!({"chat_stunden": 0}).as_object().unwrap(), "x", T).unwrap();
+    k.ausgang();
+    let id = k.chat_ablegen("konto_x", "Anna", "fluechtig", T);
+    assert!(id > 0 && k.chat.is_empty(), "0 = nicht speichern");
+    assert!(!k.ausgang().iter().any(|a| matches!(a, Aenderung::Chat(_))));
+}
+
+#[test]
+fn alte_chat_tage_werden_stunden() {
+    let mut w = einstellungen::Werte::default();
+    w.laden("chat_tage", json!(3));
+    assert_eq!(w.zahl("chat_stunden"), 72);
+    w.laden("chat_stunden", json!(5));
+    assert_eq!(w.zahl("chat_stunden"), 5, "neuer Wert geht vor");
+}

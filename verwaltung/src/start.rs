@@ -93,13 +93,13 @@ async fn fuehrung(app: Geteilt) {
     }
 }
 
-/// Stündlich alte Zeilen löschen (nur der Leader).
+/// Alle 5 Minuten alte Zeilen löschen (nur der Leader), damit kurze Chat-Fristen greifen.
 async fn pflege(app: Geteilt) {
     loop {
         if app.ist_leiter() {
             app.abgleichen().await;
             app.mit(|k| k.aufraeumen(jetzt()));
         }
-        tokio::time::sleep(Duration::from_secs(3600)).await;
+        tokio::time::sleep(Duration::from_secs(300)).await;
     }
 }

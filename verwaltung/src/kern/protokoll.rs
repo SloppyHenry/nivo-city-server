@@ -58,7 +58,7 @@ impl Kern {
     /// Alte Protokoll- und Chatzeilen nach den Aufbewahrungsgrenzen entfernen.
     pub fn aufraeumen(&mut self, jetzt: i64) {
         let protokoll_vor = jetzt - self.einstellungen.zahl("protokoll_tage") * 86_400;
-        let chat_vor = jetzt - self.einstellungen.zahl("chat_tage") * 86_400;
+        let chat_vor = jetzt - self.einstellungen.zahl("chat_stunden") * 3600;
         self.protokoll.retain(|e| e.zeit >= protokoll_vor);
         self.chat.retain(|z| z.zeit >= chat_vor);
         let max = self.einstellungen.zahl("chat_zeilen").max(0) as usize;
