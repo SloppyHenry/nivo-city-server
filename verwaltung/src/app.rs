@@ -22,6 +22,8 @@ pub struct App {
     /// Diese Instanz hält die Leader-Lease (Hintergrundjobs).
     pub leiter: AtomicBool,
     pub anfragen: AtomicU64,
+    /// Fernzugang (iroh), sobald gestartet.
+    pub fern: std::sync::OnceLock<crate::fern::FernRef>,
 }
 
 pub type Geteilt = Arc<App>;
@@ -38,6 +40,7 @@ impl App {
             stand,
             leiter: AtomicBool::new(false),
             anfragen: AtomicU64::new(0),
+            fern: std::sync::OnceLock::new(),
         })
     }
 

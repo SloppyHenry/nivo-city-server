@@ -30,6 +30,15 @@ curl -fsSL https://raw.githubusercontent.com/SloppyHenry/nivo-city-server/main/d
 - Installiert nach `/opt/nivo-city-server`, Geheimnisse und Angaben stehen in `deploy/.env` (nur root lesbar).
 - Datenbank und Chats liegen verschlüsselt. **`deploy/.env` und `deploy/geheim/mariadb.key` mit sichern:** ohne sie sind Datenbank und Sicherungen unlesbar (Einzelheiten: `docs/SERVER.md`, Abschnitt 6).
 - Die Angaben sind Vorgaben: Was später in der Weboberfläche (`/admin`) geändert wird, gilt.
-- Server in der Serverliste melden sich beim zentralen Listendienst `http://nahero.de:24570`.
+- Server in der Serverliste melden sich beim zentralen Listendienst `https://nivo-game.de`.
+- **Fernzugang ohne Portfreigabe** (`nivo-city/docs/server/RELAY.md`): Der Dienst hat ein
+  iroh-Schlüsselpaar (`daten/server/iroh.key`, verschlüsselt mit `NPV_SCHLUESSEL`, mitsichern),
+  meldet sich beim Koordinator an und bekommt einen Einladungscode `NIVO-XXXX-XXXX`
+  (`/admin` → „Freunde einladen“). Spieler verbinden sich per QUIC direkt oder übers Relay;
+  jeder Strom geht an den Spielserver (`NPV_SPIEL_WS`) bzw. an `/api/spiel`. Optional ein
+  Serverpasswort (Argon2id, 5 Fehlversuche → 10 min Sperre, Zugangstoken 30 Tage).
+  Variablen: `NPV_FERN` (UDP-Adresse oder `aus`), `NPV_VERMITTLUNG` (Standard
+  `https://nivo-game.de`, `aus`), `NPV_RELAY_URL` (Standard `https://relay.nivo-game.de`, `aus`).
+  Bei mehreren Instanzen den Fernzugang nur auf einer einschalten (gleicher Schlüssel).
 - Der Spielserver kommt als fertiges Image `ghcr.io/sloppyhenry/nivo-city-spielserver` aus der CI des Spiel-Repos (privat: Token mit `read:packages`).
 - Schon ausgecheckt: `sudo deploy/install.sh [--domain …] [--spiel]`, entfernen mit `sudo deploy/install.sh --entfernen [--daten-loeschen]`.

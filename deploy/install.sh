@@ -120,5 +120,19 @@ systemctl restart "$DIENST"
 echo
 echo "Installiert nach $ZIEL, Dienst: systemctl status $DIENST"
 echo "Verwaltung lokal: http://127.0.0.1:24561/admin"
+# Einladungscode aus dem Log zeigen (Anmeldung beim Koordinator dauert ein paar Sekunden).
+code=""
+for _ in $(seq 1 30); do
+  code="$(cd "$ZIEL/deploy" && docker compose logs verwaltung 2>/dev/null | grep -o 'Einladungscode: NIVO-[A-Z0-9-]*' | tail -1 | cut -d' ' -f2)"
+  [ -n "$code" ] && break
+  sleep 3
+done
+if [ -n "$code" ]; then
+  echo
+  echo "Einladungscode für Freunde: $code   (Link: nivo://join/$code)"
+  echo "Im Spiel: Mehrspieler → Direkt verbinden → Code eingeben."
+else
+  echo "Einladungscode: später in /admin unter „Freunde einladen“."
+fi
 grep -q '^NPV_ADMIN_PASSWORT=' "$ENV" \
   || echo "Einrichtungscode: cd $ZIEL/deploy && docker compose logs verwaltung | grep -i code"

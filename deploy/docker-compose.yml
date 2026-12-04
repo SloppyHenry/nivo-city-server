@@ -51,9 +51,17 @@ services:
       NPV_VORGABE_OEFFENTLICH: ${NPV_VORGABE_OEFFENTLICH:-}
       NPV_VORGABE_OEFFENTLICHE_ADRESSE: ${NPV_VORGABE_OEFFENTLICHE_ADRESSE:-}
       NPV_VORGABE_LISTENDIENST: ${NPV_VORGABE_LISTENDIENST:-}
+      # Fernzugang ohne Portfreigabe (nivo-city/docs/server/RELAY.md): iroh auf UDP,
+      # Anmeldung beim Koordinator, Relay als Rückfall. NPV_FERN=aus schaltet ab.
+      NPV_FERN: ${NPV_FERN:-0.0.0.0:24563}
+      NPV_VERMITTLUNG: ${NPV_VERMITTLUNG:-https://nivo-game.de}
+      NPV_RELAY_URL: ${NPV_RELAY_URL:-https://relay.nivo-game.de}
+      NPV_SPIEL_WS: ws://neonpixel:${NPC_PORT:-24560}
     ports:
       # Verwaltung von außen nur über Caddy (HTTPS); lokal zum Einrichten:
       - "127.0.0.1:${NPV_PORT:-24561}:24561"
+      # iroh (UDP). Eine Portfreigabe ist nicht nötig, hilft aber der direkten Verbindung.
+      - "0.0.0.0:${NPV_FERN_PORT:-24563}:24563/udp"
     volumes:
       - weltstand:/spiel
     depends_on:
