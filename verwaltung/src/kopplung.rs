@@ -65,12 +65,12 @@ async fn gekoppelt(app: &Geteilt, tx: tokio::sync::mpsc::UnboundedSender<Value>)
     *app.spiel.lock().unwrap_or_else(|e| e.into_inner()) = Some(tx.clone());
     app.abgleichen().await;
     let instanz = app.konfig.instanz.clone();
-    let werte = app.mit(|k| {
+    app.mit(|k| {
         k.kopplung_setzen(Some(&instanz));
         k.messwerte.verbunden = true;
         k.protokollieren("start", "Spielserver verbunden", "", jetzt());
-        k.einstellungen.fuer_spiel()
     });
+    let werte = app.werte_fuer_spiel();
     let _ = tx.send(json!({"typ": "einstellungen", "werte": werte}));
 }
 

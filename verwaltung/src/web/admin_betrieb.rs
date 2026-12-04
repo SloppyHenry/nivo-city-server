@@ -69,7 +69,7 @@ async fn einstellen(State(app): State<Geteilt>, v: Verwaltung, Json(mut neu): Js
     }
     let neustart = app.mit(|k| k.einstellen(&neu, v.name(), jetzt()))?;
     app.einstellungen_schreiben();
-    let werte = app.mit(|k| k.einstellungen.fuer_spiel());
+    let werte = app.werte_fuer_spiel();
     app.an_spiel(json!({"typ": "einstellungen", "werte": werte}));
     Ok(Json(json!({"ok": true, "neustart": neustart})))
 }
