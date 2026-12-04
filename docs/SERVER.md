@@ -21,7 +21,7 @@ cd deploy && docker compose up -d --build
 Beide Architekturen in einem Image (Ablage im lokalen Image-Speicher; eine Registry ist nicht vorgesehen):
 
 ```bash
-docker buildx build --platform linux/amd64,linux/arm64 -f deploy/Dockerfile -t neonpixel-server --load .
+docker buildx build --platform linux/amd64,linux/arm64 -f deploy/Dockerfile -t nivo-city-server --load .
 ```
 
 (`--load` mit zwei Plattformen braucht den containerd-Image-Speicher von Docker.)
@@ -43,7 +43,7 @@ tools/server/e2e_docker.sh
 | `NPC_BIND` | `0.0.0.0` | Adresse auf dem Rechner; `127.0.0.1`, wenn nur der Proxy erreichbar sein soll |
 | `NPC_DOMAIN` | `spiel.example.org` | Domain für Caddy |
 
-Das Volume `weltstand` liegt im Container unter `/data`. Darin, unter `godot/app_userdata/Neon Pixel City/`:
+Das Volume `weltstand` liegt im Container unter `/data`. Darin, unter `godot/app_userdata/Nivo City/`:
 
 - `server/<welt>/welt.json`: Uhr, Spieler, Geld, Lage, Token-Hashes
 - `karten/<name>/`: eigene Karten. Gäste ohne diese Karte laden sie beim Beitritt vom Server (nur `karte.json`, abgelegt als „vom Server“); sie müssen nichts kopieren.
@@ -109,4 +109,4 @@ Zum Spielserver gehören der **Verwaltungsdienst** (`server/verwaltung/`, Rust) 
 
 **Betrieb:** `/health` (Prozess lebt), `/ready` (Datenbank erreichbar), `/metrics` (Prometheus). SIGTERM speichert ausstehende Änderungen und beendet. Skalierungs-Probe mit zwei Instanzen: `docker compose -f docker-compose.skalierung.yml up -d --build`, danach `tools/server/skalierung_probe.sh`.
 
-**Konten aus G1d übernehmen:** `docker compose run --rm verwaltung konten-uebernehmen "/spiel/godot/app_userdata/Neon Pixel City/server/konten.json"` (Kontendatei des Spielservers); alte Passwörter bleiben gültig und werden bei der nächsten Anmeldung auf Argon2id umgestellt.
+**Konten aus G1d übernehmen:** `docker compose run --rm verwaltung konten-uebernehmen "/spiel/godot/app_userdata/Nivo City/server/konten.json"` (Kontendatei des Spielservers); alte Passwörter bleiben gültig und werden bei der nächsten Anmeldung auf Argon2id umgestellt.

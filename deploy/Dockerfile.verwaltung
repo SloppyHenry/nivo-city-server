@@ -1,5 +1,5 @@
-# Verwaltungsdienst (Rust) für Neon Pixel City, G1e. Bauen aus dem Projektordner:
-#   docker build -f deploy/Dockerfile.verwaltung -t neonpixel-verwaltung .
+# Verwaltungsdienst (Rust) für Nivo City, G1e. Bauen aus dem Projektordner:
+#   docker build -f deploy/Dockerfile.verwaltung -t nivo-city-verwaltung .
 FROM rust:1-bookworm AS bau
 WORKDIR /bau
 COPY . ./

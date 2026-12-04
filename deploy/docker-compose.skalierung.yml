@@ -3,12 +3,12 @@
 #   docker compose -f docker-compose.skalierung.yml up -d --build
 # Prüfen: tools/server/skalierung_probe.sh (Anmeldung über Caddy, Sitzung gilt auf beiden).
 # Der Spielserver koppelt sich an verwaltung1; Aufträge von verwaltung2 laufen über die DB.
-x-daten: &spieldaten "/spiel/godot/app_userdata/Neon Pixel City"
+x-daten: &spieldaten "/spiel/godot/app_userdata/Nivo City"
 x-verwaltung: &verwaltung
   build:
     context: ..
     dockerfile: deploy/Dockerfile.verwaltung
-  image: neonpixel-verwaltung:latest
+  image: nivo-city-verwaltung:latest
   init: true
   restart: unless-stopped
   volumes:
@@ -18,7 +18,7 @@ x-verwaltung: &verwaltung
       condition: service_healthy
 
 x-umgebung: &umgebung
-  NPV_DB: mysql://neonpixel:${MARIADB_PASSWORD:?MARIADB_PASSWORD fehlt}@mariadb:3306/neonpixel
+  NPV_DB: mysql://${NPV_DB_NUTZER:-nivocity}:${MARIADB_PASSWORD:?MARIADB_PASSWORD fehlt}@mariadb:3306/${NPV_DB_NAME:-nivocity}
   NPV_GEHEIMNIS: ${NPV_GEHEIMNIS:?NPV_GEHEIMNIS fehlt}
   NPV_SCHLUESSEL: ${NPV_SCHLUESSEL:?NPV_SCHLUESSEL fehlt}
   NPV_ADMIN_NAME: ${NPV_ADMIN_NAME:-}
@@ -26,11 +26,11 @@ x-umgebung: &umgebung
   NPV_DATEN: *spieldaten
 
 services:
-  neonpixel:
+  spielserver:
     build:
       context: ..
       dockerfile: deploy/Dockerfile
-    image: neonpixel-server:latest
+    image: nivo-city-server:latest
     init: true
     restart: unless-stopped
     environment:
@@ -59,8 +59,8 @@ services:
     image: mariadb:11
     restart: unless-stopped
     environment:
-      MARIADB_DATABASE: neonpixel
-      MARIADB_USER: neonpixel
+      MARIADB_DATABASE: ${NPV_DB_NAME:-nivocity}
+      MARIADB_USER: ${NPV_DB_NUTZER:-nivocity}
       MARIADB_PASSWORD: ${MARIADB_PASSWORD:?MARIADB_PASSWORD fehlt}
       MARIADB_ROOT_PASSWORD: ${MARIADB_ROOT_PASSWORD:?MARIADB_ROOT_PASSWORD fehlt}
     healthcheck:

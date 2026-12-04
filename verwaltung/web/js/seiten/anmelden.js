@@ -31,7 +31,7 @@ function anmeldung(box, weiter) {
       }
     },
   );
-  box.append(h("div", { klasse: "karte hell" }, h("h1", {}, "Verwaltung"), h("p", { klasse: "leise" }, "Server-Verwaltung von Neon Pixel City"), form));
+  box.append(h("div", { klasse: "karte hell" }, h("h1", {}, "Verwaltung"), h("p", { klasse: "leise" }, "Server-Verwaltung von Nivo City"), form));
   form.querySelector("input").focus();
   void weiter;
 }
