@@ -118,3 +118,11 @@ Spielserver (user://server/)
 2. E-Mail-Adresse freiwillig (Vorschlag) oder Pflicht?
 3. Höchstzahl der Figuren je Konto (Vorschlag 3).
 4. Gehören Ansehen und Akte zur Figur (Vorschlag) oder zum Konto? Sonst entgeht man Strafen durch Figurenwechsel.
+
+## Anmeldequelle `koordinator` (Server-Seite, 2026-12-04)
+
+Mit `NPV_KOORDINATOR_URL` prüft der Verwaltungsdienst Tokens des Koordinators selbst (Ed25519, `base64url(json).base64url(sig)`, `{sub, name, v, exp}`). Den öffentlichen Schlüssel holt er von `GET /schluessel`, die globalen Sperren jede Minute von `GET /sperren`; neu gesperrte, verbundene Spieler trennt er. Lokale Konto-ID eines zentralen Kontos ist `k<sub>`; Bann, Whitelist und Stummschaltung je Server hängen an dieser ID. `/api/spiel/anmelden` und `/registrieren` weisen dann ab, `/api/spiel/info` meldet `anmeldung: "koordinator"` und `koordinator: <url>`.
+
+Offen: Die Kontoversion `v` prüft der Server noch nicht (alte Tokens gelten bis `exp`, die Sperrliste deckt Sperren ab). Lokale Datensätze für zentrale Konten legt er noch nicht an, Bann über die Oberfläche braucht das später.
+
+**Notiz fürs Spiel (Repo `lowlight`):** Bei `anmeldung == "koordinator"` braucht die Anmeldemaske die Endpunkte des Koordinators: `POST /konto/registrieren`, `/konto/anmelden`, `/konto/erneuern`, Antwort `{token, laufzeit}`, Fehler `{text}` mit 401/403/409/429. Das Token geht beim Beitritt wie bisher an den Spielserver; vor Ablauf erneuern.

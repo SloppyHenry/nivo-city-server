@@ -9,6 +9,7 @@ pub mod geheim;
 pub mod karten;
 pub mod kern;
 pub mod konfig;
+pub mod koordinator;
 pub mod kopplung;
 pub mod liste_melden;
 pub mod logs;

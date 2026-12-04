@@ -40,7 +40,7 @@ fn bremsen(app: &Geteilt, art: &str, ip: &str) -> Result<(), Problem> {
 }
 
 async fn info(State(app): State<Geteilt>) -> Antwort {
-    Ok(Json(app.mit(|k| json!({"registrierung": k.einstellungen.text("registrierung"), "mail": k.mail_moeglich(), "name": k.einstellungen.text("name"), "anmeldung": app.quelle.art()}))))
+    Ok(Json(app.mit(|k| json!({"registrierung": k.einstellungen.text("registrierung"), "mail": k.mail_moeglich(), "name": k.einstellungen.text("name"), "anmeldung": app.quelle.art(), "koordinator": app.quelle.koordinator().map(|q| q.url.clone())}))))
 }
 
 #[derive(Deserialize)]
@@ -56,6 +56,9 @@ struct Registrieren {
 
 async fn registrieren(State(app): State<Geteilt>, Adresse(ip): Adresse, Json(r): Json<Registrieren>) -> Antwort {
     bremsen(&app, "reg", &ip)?;
+    if let Some(ko) = app.quelle.koordinator() {
+        return Err(Fehler::neu("nick", format!("Registrierung über den Koordinator: {}", ko.url)).into());
+    }
     let (a, mail) = app.mit(|k| k.registrieren(&r.nick, &r.email, &r.passwort, &r.einladung, r.bleiben, jetzt()))?;
     if let Some((an, nick, code)) = mail {
         crate::mail::code_senden(app.clone(), an, nick, code, "bestaetigung");

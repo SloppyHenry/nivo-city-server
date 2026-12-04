@@ -91,7 +91,8 @@ Zum Spielserver gehören der **Verwaltungsdienst** (`server/verwaltung/`, Rust) 
 | `NPV_INSTANZ` | Kennung in Logs und Leader-Lease | zufällig |
 | `NPV_LOG` | `json` (Standard) oder `text` | `json` |
 | `NPV_PROXY` | `1`: `X-Forwarded-For` des Proxys glauben | `0` (im Image `1`) |
-| `NPV_KOORDINATOR_URL`, `_KID`, `_SCHLUESSEL` | Vorbereitung G1f, noch ohne Wirkung | leer |
+| `NPV_KOORDINATOR_URL` | Zentrale Konten beim Koordinator (Anmeldequelle `koordinator`); leer = lokale Konten | leer |
+| `NPV_KOORDINATOR_KID`, `_SCHLUESSEL` | Vorbereitung, noch ohne Wirkung (Schlüssel kommt von `GET /schluessel`) | leer |
 
 **Einrichten:** `http://127.0.0.1:24561/admin/` auf dem Server-Rechner (bzw. `https://<domain>/admin/` mit Profil `wss`). In „Einstellungen“ unter `konten_url` die Adresse der Spiel-API eintragen, z. B. `https://<domain>/konto`; das Spiel meldet seine Spieler dann dort an. Ohne HTTPS nimmt das Spiel Passwörter nur von diesem Rechner an.
 

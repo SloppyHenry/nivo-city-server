@@ -59,6 +59,7 @@ pub async fn starten(konfig: Konfig) -> Result<(Geteilt, SocketAddr, SocketAddr)
     tokio::spawn(async move { axum::serve(kopplung, kop).await });
     tokio::spawn(fuehrung(app.clone()));
     tokio::spawn(crate::kopplung::auftraege(app.clone()));
+    tokio::spawn(crate::koordinator::schleife(app.clone()));
     app.mit(|k| k.protokollieren("start", &format!("Verwaltungsdienst {} gestartet", konfig.instanz), "", jetzt()));
     Ok((app, web_adr, kop_adr))
 }

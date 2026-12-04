@@ -1,9 +1,10 @@
 //! Austauschbare Anmeldung (Vorbereitung G1f). G1e kennt nur `Lokal`: Konten mit
 //! Passwort im Dienst (Offline/LAN-Modus). G1f ergänzt `Koordinator` (zentrale
 //! Identität, Ed25519-Tokens); Spiel-API und Kopplung sprechen nur über diesen Trait.
-use crate::kern::konten::Angemeldet;
+use crate::kern::konten::{sperr_text, Angemeldet};
 use crate::kern::konten_admin::Beitritt;
-use crate::kern::{Ergebnis, Kern};
+use crate::kern::{Ergebnis, Fehler, Kern};
+use crate::koordinator::{konto_id, Koordinator};
 
 /// Anmeldedaten aus der Spiel-API.
 pub struct Anfrage<'a> {
@@ -19,6 +20,10 @@ pub trait Anmeldequelle: Send + Sync {
     fn anmelden(&self, kern: &mut Kern, a: &Anfrage, jetzt: i64) -> Ergebnis<Angemeldet>;
     /// Token eines Spielers beim Beitritt prüfen; liefert die stabile Konto-ID.
     fn beitritt(&self, kern: &mut Kern, token: &str, jetzt: i64) -> Beitritt;
+    /// Zentrale Konten, falls diese Quelle sie nutzt.
+    fn koordinator(&self) -> Option<&Koordinator> {
+        None
+    }
 }
 
 /// Konten und Sitzungen im Dienst selbst.
@@ -38,7 +43,41 @@ impl Anmeldequelle for Lokal {
     }
 }
 
-/// Quelle nach Konfiguration. Ohne Koordinator-Adresse (G1e immer) lokal.
-pub fn waehlen(_koordinator_url: &str) -> Box<dyn Anmeldequelle> {
-    Box::new(Lokal)
+impl Anmeldequelle for Koordinator {
+    fn art(&self) -> &'static str {
+        "koordinator"
+    }
+
+    /// Registrieren und Anmelden laufen beim Koordinator, nicht hier.
+    fn anmelden(&self, _: &mut Kern, _: &Anfrage, _: i64) -> Ergebnis<Angemeldet> {
+        Err(Fehler::neu("kennung", format!("Anmeldung über den Koordinator: {}", self.url)))
+    }
+
+    fn beitritt(&self, kern: &mut Kern, token: &str, jetzt: i64) -> Beitritt {
+        let i = match self.pruefen(token, jetzt) {
+            Ok(i) => i,
+            Err(grund) => return Beitritt::Nein(grund),
+        };
+        let konto = konto_id(i.sub);
+        let lokal = kern.konten.get(&konto);
+        if let Some(s) = lokal.and_then(|k| k.gesperrt(jetzt)) {
+            return Beitritt::Nein(sperr_text(s));
+        }
+        if kern.einstellungen.wahr("whitelist") && !lokal.is_some_and(|k| k.whitelist) {
+            return Beitritt::Nein("Dieser Server lässt nur eingetragene Konten herein.".into());
+        }
+        Beitritt::Ja { konto, nick: i.name }
+    }
+
+    fn koordinator(&self) -> Option<&Koordinator> {
+        Some(self)
+    }
+}
+
+/// Quelle nach Konfiguration: mit `NPV_KOORDINATOR_URL` zentrale Konten, sonst lokal.
+pub fn waehlen(koordinator_url: &str) -> Box<dyn Anmeldequelle> {
+    if koordinator_url.trim().is_empty() {
+        return Box::new(Lokal);
+    }
+    Box::new(Koordinator::neu(koordinator_url))
 }
