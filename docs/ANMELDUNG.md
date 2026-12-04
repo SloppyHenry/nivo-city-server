@@ -127,4 +127,4 @@ Mit `NPV_KOORDINATOR_URL` prüft der Verwaltungsdienst Tokens des Koordinators s
 
 Offen: Lokale Datensätze für zentrale Konten legt er noch nicht an, Bann über die Oberfläche braucht das später.
 
-**Notiz fürs Spiel (Repo `lowlight`):** Bei `anmeldung == "koordinator"` braucht die Anmeldemaske die Endpunkte des Koordinators: `POST /konto/registrieren`, `/konto/anmelden`, `/konto/erneuern`, Anmelden und Registrieren mit `server` (ws://… oder wss://…, die Adresse des Servers, auf dem gespielt werden soll), Antwort `{token, laufzeit}`, Fehler `{text}` mit 401/403/409/429. Das Token geht beim Beitritt wie bisher an den Spielserver; vor Ablauf erneuern.
+**Notiz fürs Spiel (Repo `nivo-city`):** Bei `anmeldung == "koordinator"` braucht die Anmeldemaske die Endpunkte des Koordinators: `POST /konto/registrieren`, `/konto/anmelden`, `/konto/erneuern`, Anmelden und Registrieren mit `server` (ws://… oder wss://…, die Adresse des Servers, auf dem gespielt werden soll), Antwort `{token, laufzeit}`, Fehler `{text}` mit 401/403/409/429. Das Token geht beim Beitritt wie bisher an den Spielserver; vor Ablauf erneuern.

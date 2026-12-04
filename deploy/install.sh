@@ -1,14 +1,14 @@
 #!/usr/bin/env bash
 # Installiert den Verwaltungsdienst (Docker: Verwaltung + MariaDB, optional Caddy und
 # Spielserver) auf einem Linux-Server und richtet ihn als systemd-Dienst ein.
-#   sudo deploy/install.sh [--domain spiel.example.org] [--spiel] [--ziel /opt/lowlight-server]
+#   sudo deploy/install.sh [--domain spiel.example.org] [--spiel] [--ziel /opt/nivo-city-server]
 #   sudo deploy/install.sh --entfernen [--daten-loeschen]
 # Geführt mit Abfrage: deploy/setup.sh (auch per curl, siehe README).
 # Geheimnisse werden beim ersten Lauf zufällig erzeugt und bleiben in <ziel>/deploy/.env.
 set -euo pipefail
 QUELLE="$(cd "$(dirname "$0")/.." && pwd)"
-ZIEL=/opt/lowlight-server DOMAIN="" SPIEL=0 ENTFERNEN=0 DATEN_WEG=0
-DIENST=lowlight-server
+ZIEL=/opt/nivo-city-server DOMAIN="" SPIEL=0 ENTFERNEN=0 DATEN_WEG=0
+DIENST=nivo-city-server
 while [ $# -gt 0 ]; do
   case "$1" in
     --ziel) ZIEL="$2"; shift ;;
@@ -77,9 +77,9 @@ done
 
 PROFILE=""
 if [ "$SPIEL" -eq 1 ]; then
-  # Fertiges Image aus der CI des Spiel-Repos laden (LOWLIGHT_SPIEL_IMAGE überschreibt);
+  # Fertiges Image aus der CI des Spiel-Repos laden (NIVO_SPIEL_IMAGE überschreibt);
   # ein lokal gebautes neonpixel-server:latest bleibt, wenn der Download scheitert.
-  BILD="${LOWLIGHT_SPIEL_IMAGE:-ghcr.io/sloppyhenry/lowlight-spielserver:latest}"
+  BILD="${NIVO_SPIEL_IMAGE:-ghcr.io/sloppyhenry/nivo-city-spielserver:latest}"
   if [ -n "${GITHUB_TOKEN:-}" ]; then
     echo "$GITHUB_TOKEN" | docker login ghcr.io -u token --password-stdin >/dev/null 2>&1 || true
   fi
@@ -98,7 +98,7 @@ grep -q '^NPC_DOMAIN=' "$ENV" && PROFILE="$PROFILE --profile wss"
 # --- systemd
 cat >"/etc/systemd/system/$DIENST.service" <<UNIT
 [Unit]
-Description=Lowlight Verwaltungsdienst (Docker Compose)
+Description=Nivo City Verwaltungsdienst (Docker Compose)
 Requires=docker.service
 After=docker.service network-online.target
 

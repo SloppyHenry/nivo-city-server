@@ -9,7 +9,7 @@ import pathlib
 import re
 
 WURZEL = pathlib.Path(__file__).resolve().parents[2]
-QUELLE = pathlib.Path(os.environ.get("LOWLIGHT_GAME", WURZEL.parent / "lowlight")) / "src/core/neon_palette.gd"
+QUELLE = pathlib.Path(os.environ.get("NIVO_GAME", WURZEL.parent / "nivo-city")) / "src/core/neon_palette.gd"
 ZIEL = WURZEL / "verwaltung/web/css/farben.css"
 NAMEN = [
     "NIGHT_SKY", "FOG", "AMBIENT", "HORIZON_GLOW", "SIGN_PANEL", "ASPHALT", "SIDEWALK",
