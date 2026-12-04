@@ -38,7 +38,7 @@ async fn beenden_signal() {
 
 /// Lädt die Ablage, bindet Web und Kopplung; liefert die belegten Adressen.
 pub async fn starten(konfig: Konfig) -> Result<(Geteilt, SocketAddr, SocketAddr), String> {
-    let mut ablage = Ablage::oeffnen(&konfig.db, &konfig.db_lesen).await?;
+    let mut ablage = Ablage::oeffnen(&konfig.db, &konfig.db_lesen, &konfig.schluessel).await?;
     let (saetze, protokoll, chat) = ablage.laden().await?;
     let stand = Arc::new(AtomicI64::new(ablage.stand().await?));
     let mut kern = Kern::neu(if konfig.test { Staerke::TEST } else { Staerke::ECHT });

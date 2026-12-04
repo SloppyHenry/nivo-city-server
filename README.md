@@ -28,6 +28,7 @@ curl -fsSL https://raw.githubusercontent.com/SloppyHenry/lowlight-server/main/de
 ```
 
 - Installiert nach `/opt/lowlight-server`, Geheimnisse und Angaben stehen in `deploy/.env` (nur root lesbar).
+- Datenbank und Chats liegen verschlüsselt. **`deploy/.env` und `deploy/geheim/mariadb.key` mit sichern:** ohne sie sind Datenbank und Sicherungen unlesbar (Einzelheiten: `docs/SERVER.md`, Abschnitt 6).
 - Die Angaben sind Vorgaben: Was später in der Weboberfläche (`/admin`) geändert wird, gilt.
 - Server in der Serverliste melden sich beim zentralen Listendienst `http://nahero.de:24570`.
 - Der Spielserver braucht das Image `neonpixel-server:latest` aus dem Spiel-Repo; fehlt es, wird er übersprungen.

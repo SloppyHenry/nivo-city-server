@@ -75,6 +75,9 @@ services:
       retries: 10
     volumes:
       - datenbank:/var/lib/mysql
+      # Verschlüsselung at rest; Schlüssel aus deploy/geheim/ (install.sh, nie im Repo).
+      - ./mariadb/verschluesselung.cnf:/etc/mysql/conf.d/verschluesselung.cnf:ro
+      - ./geheim/mariadb.key:/etc/mysql/geheim/mariadb.key:ro
 
   caddy:
     image: caddy:2

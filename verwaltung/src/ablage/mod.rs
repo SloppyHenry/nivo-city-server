@@ -18,14 +18,16 @@ pub enum Ablage {
 }
 
 impl Ablage {
-    /// Aus der Adresse: `mysql://…`, `datei:<pfad>` oder `speicher`.
-    pub async fn oeffnen(adresse: &str, lese_adresse: &str) -> Result<Ablage, String> {
+    /// Aus der Adresse: `mysql://…`, `datei:<pfad>` oder `speicher`. `schluessel` ist
+    /// `NPV_SCHLUESSEL`; daraus entstehen die Unterschlüssel für Datei und Chat.
+    pub async fn oeffnen(adresse: &str, lese_adresse: &str, schluessel: &str) -> Result<Ablage, String> {
+        let tresor = |zweck| crate::tresor::Tresor::ableiten(schluessel, zweck);
         if adresse == "speicher" {
             Ok(Ablage::Speicher)
         } else if let Some(pfad) = adresse.strip_prefix("datei:") {
-            Ok(Ablage::Datei(DateiAblage::oeffnen(pfad)?))
+            Ok(Ablage::Datei(DateiAblage::oeffnen(pfad, tresor("ablage"))?))
         } else if adresse.starts_with("mysql://") || adresse.starts_with("mariadb://") {
-            Ok(Ablage::Maria(MariaAblage::oeffnen(&mysql(adresse), &mysql(lese_adresse)).await?))
+            Ok(Ablage::Maria(MariaAblage::oeffnen(&mysql(adresse), &mysql(lese_adresse), tresor("chat")).await?))
         } else {
             Err("NPV_DB muss mysql://…, datei:<pfad> oder speicher sein".into())
         }

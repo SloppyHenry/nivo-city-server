@@ -46,7 +46,7 @@ systemctl enable --now docker
 # --- Dateien
 mkdir -p "$ZIEL"
 if [ "$QUELLE" != "$ZIEL" ]; then
-  tar -C "$QUELLE" --exclude=./target --exclude=./.git --exclude=./deploy/.env -cf - . \
+  tar -C "$QUELLE" --exclude=./target --exclude=./.git --exclude=./deploy/.env --exclude=./deploy/geheim -cf - . \
     | tar -C "$ZIEL" -xf -
 fi
 ENV="$ZIEL/deploy/.env"
@@ -59,6 +59,15 @@ setze NPV_GEHEIMNIS "$(geheim)"
 setze NPV_SCHLUESSEL "$(geheim)"
 setze MARIADB_PASSWORD "$(geheim)"
 setze MARIADB_ROOT_PASSWORD "$(geheim)"
+# Schlüssel für die MariaDB-Verschlüsselung (Format `1;<hex>`), nur beim ersten Lauf.
+# Ohne ihn sind Datenbank und Sicherungen unlesbar: mit sichern.
+SCHL="$ZIEL/deploy/geheim/mariadb.key"
+if [ ! -s "$SCHL" ]; then
+  mkdir -p "$(dirname "$SCHL")" && chmod 700 "$(dirname "$SCHL")"
+  echo "1;$(head -c 32 /dev/urandom | od -An -tx1 | tr -d ' \n')" >"$SCHL"
+  echo "MariaDB-Schlüssel angelegt: $SCHL (mit sichern!)"
+fi
+chown 999:999 "$SCHL" && chmod 600 "$SCHL" # Benutzer mysql im MariaDB-Image
 ersetze() { sed -i "/^$1=/d" "$ENV"; printf "%s='%s'\n" "$1" "${2//\'/}" >>"$ENV"; }
 [ -z "$DOMAIN" ] || ersetze NPC_DOMAIN "$DOMAIN"
 # Angaben aus setup.sh (oder von Hand gesetzt) übernehmen.

@@ -1,5 +1,6 @@
 //! Ablage in MariaDB über sqlx (Migrationen unter `migrations/`).
 use crate::kern::{Aenderung, ChatZeile, Eintrag};
+use crate::tresor::Tresor;
 use sqlx::mysql::{MySqlPool, MySqlPoolOptions};
 use sqlx::Row;
 
@@ -7,6 +8,8 @@ pub struct MariaAblage {
     pool: MySqlPool,
     /// Lese-Verbindungen (`NPV_DB_LESEN`, z. B. eine Replik); sonst dieselben.
     lesen: MySqlPool,
+    /// Chat-Namen und -Texte liegen verschlüsselt in der Datenbank.
+    chat: Tresor,
 }
 
 fn fehler(e: impl std::fmt::Display) -> String {
@@ -15,7 +18,7 @@ fn fehler(e: impl std::fmt::Display) -> String {
 
 impl MariaAblage {
     /// Verbindet und führt die Migrationen aus (sqlx sperrt dabei, sie laufen genau einmal).
-    pub async fn oeffnen(url: &str, lese_url: &str) -> Result<MariaAblage, String> {
+    pub async fn oeffnen(url: &str, lese_url: &str, chat: Tresor) -> Result<MariaAblage, String> {
         let pool = MySqlPoolOptions::new().max_connections(4).connect(url).await.map_err(fehler)?;
         sqlx::migrate!("./migrations").run(&pool).await.map_err(fehler)?;
         let lesen = if lese_url.is_empty() || lese_url == url {
@@ -23,7 +26,46 @@ impl MariaAblage {
         } else {
             MySqlPoolOptions::new().max_connections(4).connect(lese_url).await.map_err(fehler)?
         };
-        Ok(MariaAblage { pool, lesen })
+        let m = MariaAblage { pool, lesen, chat };
+        m.chat_umschluesseln().await?;
+        Ok(m)
+    }
+
+    /// Alte Chatzeilen im Klartext verschlüsselt neu schreiben (einmalig, idempotent).
+    async fn chat_umschluesseln(&self) -> Result<(), String> {
+        let alt = sqlx::query("SELECT id, name, text FROM chat WHERE text NOT LIKE 'e1:%' OR name NOT LIKE 'e1:%'")
+            .fetch_all(&self.pool)
+            .await
+            .map_err(fehler)?;
+        for r in &alt {
+            let (name, text): (String, String) = (r.get("name"), r.get("text"));
+            sqlx::query("UPDATE chat SET name = ?, text = ? WHERE id = ?")
+                .bind(self.feld_zu(&name))
+                .bind(self.feld_zu(&text))
+                .bind(r.get::<i64, _>("id"))
+                .execute(&self.pool)
+                .await
+                .map_err(fehler)?;
+        }
+        if !alt.is_empty() {
+            tracing::info!(zeilen = alt.len(), "Chat in der Datenbank verschlüsselt");
+        }
+        Ok(())
+    }
+
+    /// Verschlüsseln, falls noch nicht geschehen.
+    fn feld_zu(&self, wert: &str) -> String {
+        if Tresor::ist_verschluesselt(wert) {
+            return wert.to_string();
+        }
+        self.chat.text_zu(wert)
+    }
+
+    fn feld_auf(&self, wert: &str) -> String {
+        self.chat.text_auf(wert).unwrap_or_else(|e| {
+            tracing::warn!("Chatzeile nicht lesbar: {e}");
+            String::new()
+        })
     }
 
     pub async fn stand(&self) -> Result<i64, String> {
@@ -79,8 +121,8 @@ impl MariaAblage {
                 id: r.get::<i64, _>("id") as u64,
                 zeit: r.get("zeit"),
                 konto: r.get("konto"),
-                name: r.get("name"),
-                text: r.get("text"),
+                name: self.feld_auf(r.get("name")),
+                text: self.feld_auf(r.get("text")),
             })
             .collect();
         Ok((saetze, protokoll, chat))
@@ -88,7 +130,7 @@ impl MariaAblage {
 
     pub async fn schreiben(&self, aenderungen: Vec<Aenderung>) -> Result<i64, String> {
         let mut tx = self.pool.begin().await.map_err(fehler)?;
-        for q in aenderungen.into_iter().flat_map(abfragen) {
+        for q in aenderungen.into_iter().flat_map(|a| abfragen(a, &self.chat)) {
             q.execute(&mut *tx).await.map_err(fehler)?;
         }
         sqlx::query("UPDATE stand SET wert = wert + 1 WHERE id = 1").execute(&mut *tx).await.map_err(fehler)?;
@@ -102,7 +144,7 @@ impl MariaAblage {
 type Abfrage = sqlx::query::Query<'static, sqlx::MySql, sqlx::mysql::MySqlArguments>;
 
 /// SQL zu einer Änderung (Aufräumen braucht zwei Anweisungen).
-fn abfragen(a: Aenderung) -> Vec<Abfrage> {
+fn abfragen(a: Aenderung, chat: &Tresor) -> Vec<Abfrage> {
     let q = match a {
         Aenderung::Setzen { art, id, daten } => sqlx::query("REPLACE INTO saetze (art, id, daten) VALUES (?, ?, ?)")
             .bind(art)
@@ -120,8 +162,8 @@ fn abfragen(a: Aenderung) -> Vec<Abfrage> {
             .bind(z.id as i64)
             .bind(z.zeit)
             .bind(z.konto)
-            .bind(z.name)
-            .bind(z.text),
+            .bind(chat.text_zu(&z.name))
+            .bind(chat.text_zu(&z.text)),
         Aenderung::ChatWeg(id) => sqlx::query("DELETE FROM chat WHERE id = ?").bind(id as i64),
         Aenderung::Aufraeumen { protokoll_vor, chat_vor } => {
             return vec![
@@ -142,7 +184,9 @@ mod tests {
             eprintln!("übersprungen: NPV_TEST_DB nicht gesetzt");
             return;
         };
-        let m = super::MariaAblage::oeffnen(&url, "").await.expect("Verbindung");
+        let m = super::MariaAblage::oeffnen(&url, "", crate::tresor::Tresor::ableiten(&"s".repeat(32), "chat"))
+            .await
+            .expect("Verbindung");
         let id = crate::geheim::zufall_hex(4);
         m.schreiben(vec![crate::kern::Aenderung::Setzen {
             art: "test",

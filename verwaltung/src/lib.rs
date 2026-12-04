@@ -18,6 +18,7 @@ pub mod passwort;
 pub mod regeln;
 pub mod schreiber;
 pub mod start;
+pub mod tresor;
 pub mod umzug;
 pub mod web;
 pub mod zeit;

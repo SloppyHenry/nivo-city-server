@@ -32,14 +32,16 @@ fn token_datei(app: &Geteilt) -> std::path::PathBuf {
 pub async fn einmal(app: &Geteilt, client: &reqwest::Client) -> bool {
     let Some((ziel, mut m)) = meldung(app) else { return false };
     let datei = token_datei(app);
-    m["token"] = json!(std::fs::read_to_string(&datei).unwrap_or_default().trim());
+    let tresor = crate::tresor::Tresor::ableiten(&app.konfig.schluessel, "liste");
+    let alt = std::fs::read_to_string(&datei).unwrap_or_default();
+    m["token"] = json!(tresor.text_auf(alt.trim()).unwrap_or_default());
     let url = format!("{}/melden", ziel.trim_end_matches('/'));
     match client.post(&url).json(&m).send().await.and_then(|r| r.error_for_status()) {
         Ok(r) => {
             let antwort: Value = r.json().await.unwrap_or_default();
             if let Some(neu) = antwort["token"].as_str() {
                 let _ = std::fs::create_dir_all(datei.parent().unwrap_or(&datei));
-                if let Err(e) = std::fs::write(&datei, neu) {
+                if let Err(e) = std::fs::write(&datei, tresor.text_zu(neu)) {
                     tracing::warn!("Listen-Token nicht gespeichert: {e}");
                 }
             }

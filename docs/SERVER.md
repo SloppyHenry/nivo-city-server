@@ -76,6 +76,11 @@ Beim ersten Beitritt eines Namens vergibt der Server ein Token; der Gast speiche
 
 `docker compose stop` beendet den Prozess ohne Abschiedsrunde; gespeichert wird bei jedem Verlassen und spätestens alle 5 s, mehr geht nicht verloren. Sichern heißt: das Volume kopieren.
 
+**Verschlüsselung (2026-12-04):**
+- *MariaDB at rest:* Plugin `file_key_management` (`deploy/mariadb/verschluesselung.cnf`): Tabellen (`innodb_encrypt_tables=FORCE`), Redo-Log, temporäre Tabellen und Dateien, Aria, Binlog. Schlüssel `deploy/geheim/mariadb.key` (Format `1;<64 Hex>`), legt `install.sh` beim ersten Lauf an (0600, Eigentümer mysql/999) und lässt ihn danach stehen; nie im Repository. Bestehende Tabellen verschlüsseln die Hintergrund-Threads nach dem Neustart. **Ungeprüft:** auf dem Entwicklungsrechner läuft kein Docker; vor dem ersten Einsatz einmal starten und `SELECT * FROM information_schema.INNODB_TABLESPACES_ENCRYPTION` ansehen.
+- *Anwendungsebene:* Aus `NPV_SCHLUESSEL` leitet der Dienst per HKDF-SHA256 je Zweck einen eigenen AES-256-GCM-Schlüssel ab (`verwaltung/src/tresor.rs`). Verschlüsselt sind die Datei-Ablage (`NPV_DB=datei:…`, ganze Datei), Chat-Namen und -Texte in MariaDB (Spalten mit `e1:`-Präfix, auch ein DB-Dump enthält keinen Klartext) und das Listen-Token. Alte Klartext-Daten werden beim Start eingelesen und verschlüsselt neu geschrieben. Das SMTP-Passwort bleibt wie bisher mit `NPV_SCHLUESSEL` verschlüsselt. Andere Dateien legt die Verwaltung nicht ab (Logs gehen nach stdout); `server/einstellungen.json` und Karten bleiben lesbar, weil der Spielserver sie liest.
+- **Schlüssel mit sichern:** Ohne `deploy/geheim/mariadb.key` sind Datenbank und Volume-Sicherungen unlesbar, ohne `NPV_SCHLUESSEL` aus `deploy/.env` die Chats und die Datei-Ablage. Beide getrennt von den Daten aufbewahren; nicht wechseln, solange Daten damit verschlüsselt sind.
+
 ## 7. Server-Verwaltung (G1e)
 
 Zum Spielserver gehören der **Verwaltungsdienst** (`server/verwaltung/`, Rust) mit MariaDB und optional die öffentliche **Serverliste** (`server/liste/`). `deploy/docker-compose.yml` startet Spielserver, Dienst und MariaDB gemeinsam.
