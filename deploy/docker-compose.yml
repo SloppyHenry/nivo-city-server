@@ -60,8 +60,9 @@ services:
       NPV_RELAY_URL: ${NPV_RELAY_URL:-https://relay.nivo-game.de}
       NPV_SPIEL_WS: ws://neonpixel:${NPC_PORT:-24560}
     ports:
-      # Verwaltung von außen nur über Caddy (HTTPS); lokal zum Einrichten:
-      - "127.0.0.1:${NPV_PORT:-24561}:24561"
+      # Verwaltung von außen nur über Caddy (HTTPS); lokal zum Einrichten.
+      # NPV_BIND=0.0.0.0 macht sie im Heimnetz erreichbar (ohne HTTPS!).
+      - "${NPV_BIND:-127.0.0.1}:${NPV_PORT:-24561}:24561"
       # iroh (UDP). Eine Portfreigabe ist nicht nötig, hilft aber der direkten Verbindung.
       - "0.0.0.0:${NPV_FERN_PORT:-24563}:24563/udp"
     volumes:

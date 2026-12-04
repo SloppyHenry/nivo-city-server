@@ -71,7 +71,7 @@ chown 999:999 "$SCHL" && chmod 600 "$SCHL" # Benutzer mysql im MariaDB-Image
 ersetze() { sed -i "/^$1=/d" "$ENV"; printf "%s='%s'\n" "$1" "${2//\'/}" >>"$ENV"; }
 [ -z "$DOMAIN" ] || ersetze NPC_DOMAIN "$DOMAIN"
 # Angaben aus setup.sh (oder von Hand gesetzt) übernehmen.
-for k in NPV_ADMIN_NAME NPV_ADMIN_PASSWORT NPV_KOORDINATOR_URL NPC_MAX NPC_MAP NPC_PORT ${!NPV_VORGABE_@}; do
+for k in NPV_ADMIN_NAME NPV_ADMIN_PASSWORT NPV_KOORDINATOR_URL NPV_BIND NPC_MAX NPC_MAP NPC_PORT ${!NPV_VORGABE_@}; do
   [ -z "${!k:-}" ] || ersetze "$k" "${!k}"
 done
 
