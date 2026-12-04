@@ -7,7 +7,7 @@ button, .knopf {
   border: 2px solid var(--neon-cyan);
   padding: 7px 14px;
   cursor: pointer;
-  text-transform: uppercase;
+  font-weight: 500;
   box-shadow: inset 0 0 8px color-mix(in srgb, var(--neon-cyan) 25%, transparent);
 }
 button:hover { background: color-mix(in srgb, var(--neon-cyan) 18%, var(--sign-panel)); box-shadow: var(--glow-cyan); }
@@ -32,14 +32,15 @@ input:focus, select:focus, textarea:focus { border-color: var(--neon-pink); outl
 input[type="checkbox"] { display: inline-block; width: auto; margin: 0 8px 0 0; accent-color: var(--neon-pink); }
 .feldfehler { color: var(--neon-orange); font-size: 12px; }
 .karte {
-  background: color-mix(in srgb, var(--asphalt) 88%, transparent);
-  border: var(--rand);
+  background: color-mix(in srgb, var(--sign-panel) 92%, transparent);
+  border: 1px solid var(--curb);
+  border-top: 2px solid var(--neon-cyan);
   padding: var(--abstand);
   margin-bottom: var(--abstand);
 }
-.karte.hell { border-color: var(--neon-violet); box-shadow: 0 0 10px color-mix(in srgb, var(--neon-violet) 35%, transparent); }
+.karte.hell { border-color: var(--neon-violet); border-top-color: var(--neon-pink); box-shadow: 0 0 10px color-mix(in srgb, var(--neon-violet) 35%, transparent); }
 table { width: 100%; border-collapse: collapse; font-size: 13px; }
-th { text-align: left; color: var(--neon-yellow); font-weight: normal; border-bottom: 2px solid var(--curb); padding: 6px; }
+th { text-align: left; color: var(--ui-text-dim); font-weight: 500; text-transform: uppercase; letter-spacing: 1px; font-size: 11px; border-bottom: 2px solid var(--curb); padding: 6px; }
 td { border-bottom: 1px solid var(--sidewalk); padding: 6px; vertical-align: top; }
 tr:hover td { background: color-mix(in srgb, var(--fog) 60%, transparent); }
 .tabelle { overflow-x: auto; }
@@ -53,7 +54,7 @@ tr:hover td { background: color-mix(in srgb, var(--fog) 60%, transparent); }
 .meldung div { background: var(--sign-panel); border: 2px solid var(--neon-green); padding: 10px 14px; margin-top: 8px; box-shadow: 0 0 12px color-mix(in srgb, var(--neon-green) 40%, transparent); }
 .meldung div.fehler { border-color: var(--neon-orange); box-shadow: 0 0 12px color-mix(in srgb, var(--neon-orange) 40%, transparent); }
 .band { background: color-mix(in srgb, var(--neon-yellow) 14%, var(--sign-panel)); border: 2px solid var(--neon-yellow); color: var(--neon-yellow); padding: 8px 12px; margin-bottom: var(--abstand); }
-.zahl { font-size: 30px; color: var(--neon-cyan); text-shadow: var(--glow-cyan); line-height: 1.1; }
+.zahl { font-family: var(--text-mono); font-weight: 500; font-size: 30px; color: var(--neon-cyan); text-shadow: var(--glow-cyan); line-height: 1.1; }
 .knopfreihe { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 8px; }
 .geheimnis { font-family: var(--text-mono); font-size: 16px; color: var(--neon-green); background: var(--sign-panel); padding: 8px; border: 1px dashed var(--neon-green); word-break: break-all; }
 .eng { white-space: nowrap; }
