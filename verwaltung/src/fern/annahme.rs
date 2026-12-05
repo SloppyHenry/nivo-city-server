@@ -229,10 +229,10 @@ mod tests {
     #[test]
     fn spiel_url_unterschreibt_herkunft() {
         // Gleicher Prüfwert wie im Spiel (tests/unit/test_fern.gd).
-        let url = super::spiel_url("ws://neonpixel:24560/", &"g".repeat(32), "203.0.113.7", 1_700_000_000);
+        let url = super::spiel_url("ws://spielserver:24560/", &"g".repeat(32), "203.0.113.7", 1_700_000_000);
         assert_eq!(
             url,
-            "ws://neonpixel:24560/?fern_ip=203.0.113.7&fern_zeit=1700000000\
+            "ws://spielserver:24560/?fern_ip=203.0.113.7&fern_zeit=1700000000\
              &fern_mac=16e5a5553c30ce8f5b4929948da8e3b85812f9dbbf63c928459171905daca5c3"
         );
     }

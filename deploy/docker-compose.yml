@@ -58,7 +58,7 @@ services:
       # Zentrale Nivo-Konten (Anmeldung im Spiel beim Koordinator); leer = Konten hier.
       NPV_KOORDINATOR_URL: ${NPV_KOORDINATOR_URL:-}
       NPV_RELAY_URL: ${NPV_RELAY_URL:-https://relay.nivo-game.de}
-      NPV_SPIEL_WS: ws://neonpixel:${NPC_PORT:-24560}
+      NPV_SPIEL_WS: ws://spielserver:${NPC_PORT:-24560}
     ports:
       # Verwaltung von außen nur über Caddy (HTTPS); lokal zum Einrichten.
       # NPV_BIND=0.0.0.0 macht sie im Heimnetz erreichbar (ohne HTTPS!).
