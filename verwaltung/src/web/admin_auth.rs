@@ -61,8 +61,9 @@ async fn anmelden(
 ) -> Result<Response, super::Problem> {
     let (token, s) = app.mit(|k| k.admin_anmelden(&a.name, &a.passwort, &a.code, &ip, jetzt()))?;
     let host = kopf.get(HOST).and_then(|h| h.to_str().ok()).unwrap_or("");
+    let https = kopf.get("x-forwarded-proto").and_then(|h| h.to_str().ok()) == Some("https");
     let mut r = Json(json!({"name": s.name, "csrf": s.csrf})).into_response();
-    r.headers_mut().insert(SET_COOKIE, cookie_setzen(&token, host, UNTAETIG));
+    r.headers_mut().insert(SET_COOKIE, cookie_setzen(&token, host, https, UNTAETIG));
     Ok(r)
 }
 
