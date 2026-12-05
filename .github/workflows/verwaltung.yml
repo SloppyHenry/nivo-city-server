@@ -1,0 +1,46 @@
+# Prüft den Verwaltungsdienst und veröffentlicht das Image (amd64, arm64) nach ghcr.io.
+# install.sh lädt es von dort, wenn nicht lokal gebaut wird (z. B. Raspberry Pi).
+name: verwaltung
+on:
+  push:
+    branches: [main]
+    tags: ["v*"]
+  pull_request:
+  workflow_dispatch:
+
+jobs:
+  pruefen:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+        with: { components: "rustfmt, clippy" }
+      - uses: Swatinem/rust-cache@v2
+      - run: tools/check.sh
+
+  image:
+    needs: pruefen
+    if: github.event_name != 'pull_request'
+    runs-on: ubuntu-latest
+    permissions: { contents: read, packages: write }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: docker/setup-qemu-action@v3
+      - uses: docker/setup-buildx-action@v3
+      - uses: docker/login-action@v3
+        with: { registry: ghcr.io, username: "${{ github.actor }}", password: "${{ secrets.GITHUB_TOKEN }}" }
+      - name: Tags
+        run: |
+          t="ghcr.io/sloppyhenry/nivo-city-verwaltung"
+          tags="$t:latest"
+          [[ "$GITHUB_REF" == refs/tags/v* ]] && tags="$tags,$t:${GITHUB_REF_NAME#v}"
+          echo "TAGS=$tags" >> "$GITHUB_ENV"
+      - uses: docker/build-push-action@v6
+        with:
+          context: .
+          file: deploy/Dockerfile.verwaltung
+          platforms: linux/amd64,linux/arm64
+          push: true
+          tags: ${{ env.TAGS }}
+          cache-from: type=gha
+          cache-to: type=gha,mode=max
