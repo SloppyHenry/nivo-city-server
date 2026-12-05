@@ -1,11 +1,11 @@
 //! Karten-Bündel (`*.npkarte`) prüfen und im Kartenordner des Spielservers ablegen.
-//! Format: `{format: "neonpixel-karte", version: 1, name, dateien: {datei: base64}}`.
+//! Format: `{format: "nivo-city-karte", version: 1, name, dateien: {datei: base64}}`.
 use base64::{engine::general_purpose::STANDARD as B64, Engine};
 use serde::Serialize;
 use serde_json::Value;
 use std::path::{Path, PathBuf};
 
-pub const FORMAT: &str = "neonpixel-karte";
+pub const FORMAT: &str = "nivo-city-karte";
 pub const MAX_BYTES: usize = 16 * 1024 * 1024;
 pub const EINGEBAUT: &str = "neontal";
 const DATEIEN: &[&str] = &["karte.json", "hoehe.png", "viertel.png", "vorschau.png"];

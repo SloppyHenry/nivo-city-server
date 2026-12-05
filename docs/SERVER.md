@@ -21,7 +21,7 @@ cd deploy && docker compose up -d --build
 Beide Architekturen in einem Image (Ablage im lokalen Image-Speicher; eine Registry ist nicht vorgesehen):
 
 ```bash
-docker buildx build --platform linux/amd64,linux/arm64 -f deploy/Dockerfile -t neonpixel-server --load .
+docker buildx build --platform linux/amd64,linux/arm64 -f deploy/Dockerfile -t nivo-city-server --load .
 ```
 
 (`--load` mit zwei Plattformen braucht den containerd-Image-Speicher von Docker.)

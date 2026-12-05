@@ -1,15 +1,15 @@
 # Start aus dem Ordner deploy/ (oder per deploy/install.sh), Werte in deploy/.env (nie im Repo):
 #   docker compose up -d --build                  Verwaltung und MariaDB
 #   docker compose --profile spiel up -d          zusätzlich der Spielserver (Image
-#                                                 neonpixel-server:latest aus dem Spiel-Repo)
+#                                                 nivo-city-server:latest aus dem Spiel-Repo)
 #   docker compose --profile wss up -d --build    zusätzlich Caddy mit HTTPS/wss://$NPC_DOMAIN
 # Pflicht in .env: NPV_GEHEIMNIS, NPV_SCHLUESSEL (je ≥ 32 Zeichen), MARIADB_PASSWORD,
 # MARIADB_ROOT_PASSWORD. Ohne NPV_ADMIN_PASSWORT steht der Einrichtungscode im Log.
 x-daten: &spieldaten "/spiel/godot/app_userdata/Nivo City"
 
 services:
-  neonpixel:
-    image: neonpixel-server:latest
+  spielserver:
+    image: nivo-city-server:latest
     profiles: [spiel]
     init: true
     restart: unless-stopped
@@ -32,11 +32,11 @@ services:
     build:
       context: ..
       dockerfile: deploy/Dockerfile.verwaltung
-    image: neonpixel-verwaltung:latest
+    image: nivo-city-verwaltung:latest
     init: true
     restart: unless-stopped
     environment:
-      NPV_DB: mysql://neonpixel:${MARIADB_PASSWORD:?MARIADB_PASSWORD fehlt}@mariadb:3306/neonpixel
+      NPV_DB: mysql://nivocity:${MARIADB_PASSWORD:?MARIADB_PASSWORD fehlt}@mariadb:3306/nivocity
       NPV_GEHEIMNIS: ${NPV_GEHEIMNIS:?NPV_GEHEIMNIS fehlt}
       NPV_SCHLUESSEL: ${NPV_SCHLUESSEL:?NPV_SCHLUESSEL fehlt}
       NPV_ADMIN_NAME: ${NPV_ADMIN_NAME:-}
@@ -75,8 +75,8 @@ services:
     image: mariadb:11
     restart: unless-stopped
     environment:
-      MARIADB_DATABASE: neonpixel
-      MARIADB_USER: neonpixel
+      MARIADB_DATABASE: nivocity
+      MARIADB_USER: nivocity
       MARIADB_PASSWORD: ${MARIADB_PASSWORD:?MARIADB_PASSWORD fehlt}
       MARIADB_ROOT_PASSWORD: ${MARIADB_ROOT_PASSWORD:?MARIADB_ROOT_PASSWORD fehlt}
     healthcheck:
