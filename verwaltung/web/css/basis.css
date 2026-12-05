@@ -1,34 +1,28 @@
-/* Grundlage: Schrift, Hintergrund, Scanlines. Farben nur aus farben.css. */
-@font-face {
-  font-family: "Silkscreen";
-  src: url("/schrift/Silkscreen-Regular.ttf") format("truetype");
-  font-display: swap;
-}
-@font-face {
-  font-family: "Silkscreen";
-  src: url("/schrift/Silkscreen-Bold.ttf") format("truetype");
-  font-weight: bold;
-  font-display: swap;
-}
+/* Grundlage: Schrift, Hintergrund, Scanlines. Farben nur aus farben.css.
+   Schriften wie im Spiel: IBM Plex Sans für Text, Plex Mono für Werte. */
+@font-face { font-family: "Plex Sans"; src: url("/schrift/IBMPlexSans-Regular.ttf") format("truetype"); font-display: swap; }
+@font-face { font-family: "Plex Sans"; src: url("/schrift/IBMPlexSans-Medium.ttf") format("truetype"); font-weight: 500; font-display: swap; }
+@font-face { font-family: "Plex Mono"; src: url("/schrift/IBMPlexMono-Regular.ttf") format("truetype"); font-display: swap; }
+@font-face { font-family: "Plex Mono"; src: url("/schrift/IBMPlexMono-Medium.ttf") format("truetype"); font-weight: 500; font-display: swap; }
 :root {
   --glow-pink: 0 0 6px color-mix(in srgb, var(--neon-pink) 70%, transparent);
   --glow-cyan: 0 0 6px color-mix(in srgb, var(--neon-cyan) 70%, transparent);
   --rand: 2px solid var(--curb);
   --abstand: 16px;
-  --text-mono: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+  --text-mono: "Plex Mono", ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+  --text-sans: "Plex Sans", system-ui, sans-serif;
 }
 * { box-sizing: border-box; }
 html, body { margin: 0; min-height: 100%; }
 body {
-  font-family: "Silkscreen", var(--text-mono);
+  font-family: var(--text-sans);
   font-size: 15px;
-  line-height: 1.5;
+  line-height: 1.55;
   color: var(--ui-text);
   background:
     radial-gradient(ellipse at 50% -20%, var(--horizon-glow), transparent 60%),
     linear-gradient(var(--night-sky), var(--sign-panel));
   background-attachment: fixed;
-  -webkit-font-smoothing: none;
 }
 body::after {
   content: "";
@@ -42,9 +36,10 @@ body::after {
   );
   z-index: 50;
 }
-h1, h2, h3 { font-weight: bold; margin: 0 0 var(--abstand); letter-spacing: 1px; }
-h1 { font-size: 26px; color: var(--neon-pink); text-shadow: var(--glow-pink); }
-h2 { font-size: 19px; color: var(--neon-cyan); text-shadow: var(--glow-cyan); }
+h1, h2, h3 { font-weight: 500; margin: 0 0 var(--abstand); }
+h1 { font-size: 26px; color: var(--ui-text); }
+h1::after { content: ""; display: block; width: 48px; height: 3px; margin-top: 8px; background: var(--neon-pink); box-shadow: var(--glow-pink); }
+h2 { font-size: 13px; color: var(--neon-cyan); text-transform: uppercase; letter-spacing: 2px; }
 h3 { font-size: 15px; color: var(--neon-yellow); }
 a { color: var(--neon-cyan); }
 p { margin: 0 0 12px; }
