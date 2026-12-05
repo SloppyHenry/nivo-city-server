@@ -55,7 +55,12 @@ impl Anmeldequelle for Koordinator {
 
     fn beitritt(&self, kern: &mut Kern, token: &str, jetzt: i64) -> Beitritt {
         let adresse = kern.einstellungen.text("oeffentliche_adresse");
-        let i = match self.pruefen(token, jetzt, adresse.trim()) {
+        // Über den Fernzugang gilt `nivo://join/<Server-ID>` als Adresse (RELAY.md).
+        let fern = crate::fern::SERVER_ID.get().map(|id| format!("nivo://join/{id}")).unwrap_or_default();
+        let i = match self.pruefen(token, jetzt, adresse.trim()).or_else(|e| match fern.is_empty() {
+            true => Err(e),
+            false => self.pruefen(token, jetzt, &fern),
+        }) {
             Ok(i) => i,
             Err(grund) => return Beitritt::Nein(grund),
         };

@@ -1,6 +1,7 @@
 //! HTTP: Web-Oberfläche (statisch), Verwaltungs-API und Spiel-API.
 mod admin_auth;
 mod admin_betrieb;
+mod admin_fern;
 mod admin_inhalt;
 mod admin_konten;
 mod admin_verwalter;
@@ -66,6 +67,7 @@ fn admin_routen() -> Router<Geteilt> {
     Router::new()
         .merge(admin_auth::routen())
         .merge(admin_betrieb::routen())
+        .merge(admin_fern::routen())
         .merge(admin_konten::routen())
         .merge(admin_inhalt::routen())
         .merge(admin_verwalter::routen())

@@ -33,6 +33,36 @@ pub struct Konfig {
     pub koordinator_url: String,
     pub koordinator_kid: String,
     pub koordinator_schluessel: String,
+    /// Fernzugang ohne Portfreigabe (RELAY.md): UDP-Adresse des iroh-Endpoints; `None` = aus.
+    pub fern: Option<SocketAddr>,
+    /// Relay für den Rückfall; leer = keins.
+    pub relay_url: String,
+    /// Koordinator für Server-ID und Einladungscode; leer = nicht melden.
+    pub vermittlung_url: String,
+    /// Spielserver, an den die iroh-Ströme gehen.
+    pub spiel_ws: String,
+}
+
+/// Standard-Koordinator und -Relay (RELAY.md §8).
+pub const KOORDINATOR: &str = "https://nivo-game.de";
+pub const RELAY: &str = "https://relay.nivo-game.de";
+
+/// `NPV_FERN`: `aus` oder eine UDP-Adresse (Standard `0.0.0.0:0`, freier Port).
+fn fern() -> Result<Option<SocketAddr>, String> {
+    match var("NPV_FERN", "0.0.0.0:0").as_str() {
+        "aus" | "0" => Ok(None),
+        t => t.parse().map(Some).map_err(|_| "NPV_FERN: `aus` oder eine Adresse wie 0.0.0.0:24563".into()),
+    }
+}
+
+/// Leer oder `aus` heißt abgeschaltet.
+fn an(k: &str, standard: &str) -> String {
+    let v = var(k, standard);
+    if v == "aus" {
+        String::new()
+    } else {
+        v
+    }
 }
 
 fn var(k: &str, standard: &str) -> String {
@@ -63,6 +93,10 @@ impl Konfig {
             koordinator_url: var("NPV_KOORDINATOR_URL", ""),
             koordinator_kid: var("NPV_KOORDINATOR_KID", ""),
             koordinator_schluessel: var("NPV_KOORDINATOR_SCHLUESSEL", ""),
+            fern: fern()?,
+            relay_url: an("NPV_RELAY_URL", RELAY),
+            vermittlung_url: an("NPV_VERMITTLUNG", &std::env::var("NPV_KOORDINATOR_URL").unwrap_or(KOORDINATOR.into())),
+            spiel_ws: var("NPV_SPIEL_WS", "ws://127.0.0.1:24560"),
         };
         if k.geheimnis.len() < 32 {
             return Err("NPV_GEHEIMNIS fehlt oder ist kürzer als 32 Zeichen".into());
@@ -93,6 +127,10 @@ impl Konfig {
             koordinator_url: String::new(),
             koordinator_kid: String::new(),
             koordinator_schluessel: String::new(),
+            fern: None,
+            relay_url: String::new(),
+            vermittlung_url: String::new(),
+            spiel_ws: "ws://127.0.0.1:24560".into(),
         }
     }
 }

@@ -6,6 +6,7 @@ import * as anmelden from "./seiten/anmelden.js";
 const RANG = { beobachter: 0, moderator: 1, administrator: 2, betreiber: 3 };
 const SEITEN = [
   ["uebersicht", "Übersicht", 0],
+  ["freunde", "Freunde einladen", 0],
   ["einstellungen", "Einstellungen", 0],
   ["benutzer", "Benutzer", 0],
   ["einladungen", "Einladungen", 2],

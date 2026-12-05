@@ -7,7 +7,7 @@ use std::collections::BTreeMap;
 
 pub const ART: &str = "einstellung";
 /// Zentraler Listendienst (Koordinator), auf den alle Server standardmäßig zeigen.
-pub const LISTENDIENST: &str = "http://nahero.de:24570";
+pub const LISTENDIENST: &str = "https://nivo-game.de";
 
 #[derive(Debug, Clone, Copy, Serialize)]
 #[serde(tag = "art", rename_all = "lowercase")]

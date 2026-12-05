@@ -1,6 +1,8 @@
 #!/usr/bin/env bash
 # Geführte Installation des Nivo-City-Servers (Verwaltung + MariaDB in Docker, optional
-# Spielserver und HTTPS). Fragt die Eckdaten ab, lädt das Repo und ruft install.sh auf.
+# Spielserver). Fragt die Eckdaten ab, lädt das Repo und ruft install.sh auf. Domain und
+# Ports braucht es nicht mehr: Freunde verbinden sich über den Einladungscode (RELAY.md).
+# Eigene Domain mit HTTPS weiter möglich: NIVO_DOMAIN=example.org vorher setzen.
 #   curl -fsSL https://raw.githubusercontent.com/SloppyHenry/nivo-city-server/main/deploy/setup.sh | sudo bash
 # Ohne Fragen: alle Werte als Umgebungsvariablen setzen und NIVO_JA=1 (siehe README).
 # Privates Repo: GITHUB_TOKEN=<Token mit Leserecht> mitgeben (sudo -E bzw. env vor bash).
@@ -28,7 +30,7 @@ frage NPV_VORGABE_BESCHREIBUNG "Kurzbeschreibung (max. 200)" ""
 frage NPC_MAX "Höchstzahl Spieler (1–64)" "16"
 frage NPC_MAP "Karte" "neontal"
 frage NPV_VORGABE_REGISTRIERUNG "Registrierung (einladung/offen)" "einladung"
-frage NIVO_DOMAIN "Domain für HTTPS/wss (leer = ohne, nur Heimnetz)" ""
+NIVO_DOMAIN="${NIVO_DOMAIN:-}"
 frage NIVO_LISTE "In der öffentlichen Serverliste zeigen? (j/n)" "n"
 frage NIVO_SPIEL "Spielserver mitstarten? (j/n)" "j"
 frage NPV_ADMIN_NAME "Name des Admin-Kontos" "admin"
@@ -43,12 +45,8 @@ case "$NPV_VORGABE_REGISTRIERUNG" in einladung|offen) ;; *) echo "Registrierung:
 
 if ja "$NIVO_LISTE"; then
   NPV_VORGABE_OEFFENTLICH=true
-  if [ -n "$NIVO_DOMAIN" ]; then
-    NPV_VORGABE_OEFFENTLICHE_ADRESSE="wss://$NIVO_DOMAIN"
-  else
-    ip="$(curl -fsS4 --max-time 5 https://api.ipify.org || true)"
-    frage NPV_VORGABE_OEFFENTLICHE_ADRESSE "Adresse für Gäste" "ws://${ip:-<ip>}:${NPC_PORT:-24560}"
-  fi
+  # Gelistet wird über die Server-ID; eine Adresse nur mit eigener Domain.
+  [ -z "$NIVO_DOMAIN" ] || NPV_VORGABE_OEFFENTLICHE_ADRESSE="wss://$NIVO_DOMAIN"
 fi
 export NPV_VORGABE_NAME NPV_VORGABE_BESCHREIBUNG NPV_VORGABE_REGISTRIERUNG NPC_MAX NPC_MAP \
   NPV_ADMIN_NAME NPV_ADMIN_PASSWORT

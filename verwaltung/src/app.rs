@@ -22,6 +22,8 @@ pub struct App {
     /// Diese Instanz hält die Leader-Lease (Hintergrundjobs).
     pub leiter: AtomicBool,
     pub anfragen: AtomicU64,
+    /// Fernzugang (iroh), sobald gestartet.
+    pub fern: std::sync::OnceLock<crate::fern::FernRef>,
 }
 
 pub type Geteilt = Arc<App>;
@@ -38,6 +40,7 @@ impl App {
             stand,
             leiter: AtomicBool::new(false),
             anfragen: AtomicU64::new(0),
+            fern: std::sync::OnceLock::new(),
         })
     }
 
@@ -110,9 +113,23 @@ impl App {
         })
     }
 
+    /// Einstellungen für den Spielserver; mit zentralen Konten zusätzlich `koordinator`
+    /// (URL für Anmeldung im Spiel) und `konten_ziel` (Ziel, für das das Token gelten muss).
+    pub fn werte_fuer_spiel(&self) -> serde_json::Value {
+        let (mut werte, adresse) =
+            self.mit(|k| (k.einstellungen.fuer_spiel(), k.einstellungen.text("oeffentliche_adresse")));
+        if let Some(ko) = self.quelle.koordinator() {
+            let fern = crate::fern::SERVER_ID.get().map(|id| format!("nivo://join/{id}")).unwrap_or_default();
+            let ziel = if adresse.trim().is_empty() { fern } else { adresse.trim().to_string() };
+            werte["koordinator"] = serde_json::json!(ko.url);
+            werte["konten_ziel"] = serde_json::json!(ziel);
+        }
+        werte
+    }
+
     /// Werte für den Spielserver in `server/einstellungen.json` schreiben (atomar).
     pub fn einstellungen_schreiben(&self) {
-        let werte = self.mit(|k| k.einstellungen.fuer_spiel());
+        let werte = self.werte_fuer_spiel();
         let ordner = self.konfig.daten.join("server");
         let ziel = ordner.join("einstellungen.json");
         let tmp = ordner.join("einstellungen.json.tmp");
