@@ -2,27 +2,50 @@
 # Installiert den Verwaltungsdienst (Docker: Verwaltung + MariaDB, optional Caddy und
 # Spielserver) auf einem Linux-Server und richtet ihn als systemd-Dienst ein.
 #   sudo deploy/install.sh [--domain spiel.example.org] [--spiel] [--ziel /opt/nivo-city-server]
+#                          [--pi] [--ohne-bauen]
+#   --ohne-bauen  Verwaltung als fertiges Image aus ghcr.io laden statt lokal bauen.
+#   --pi          Raspberry Pi 3 / 1 GB RAM: --ohne-bauen, Speichergrenzen, kleine MariaDB,
+#                 weniger Spieler und 30-Hz-Serverschleife (deploy/docker-compose.pi.yml).
+#                 Wird auf arm64 mit < 1,5 GB RAM von selbst gewählt; --kein-pi schaltet ab.
 #   sudo deploy/install.sh --entfernen [--daten-loeschen]
 # Geführt mit Abfrage: deploy/setup.sh (auch per curl, siehe README).
 # Geheimnisse werden beim ersten Lauf zufällig erzeugt und bleiben in <ziel>/deploy/.env.
 set -euo pipefail
 QUELLE="$(cd "$(dirname "$0")/.." && pwd)"
-ZIEL=/opt/nivo-city-server DOMAIN="" SPIEL=0 ENTFERNEN=0 DATEN_WEG=0
+ZIEL=/opt/nivo-city-server DOMAIN="" SPIEL=0 ENTFERNEN=0 DATEN_WEG=0 PI="" OHNE_BAU=0
 DIENST=nivo-city-server
 while [ $# -gt 0 ]; do
   case "$1" in
     --ziel) ZIEL="$2"; shift ;;
     --domain) DOMAIN="$2"; shift ;;
     --spiel) SPIEL=1 ;;
+    --pi) PI=1 ;;
+    --kein-pi) PI=0 ;;
+    --ohne-bauen) OHNE_BAU=1 ;;
     --entfernen) ENTFERNEN=1 ;;
     --daten-loeschen) DATEN_WEG=1 ;;
-    -h|--help) sed -n '2,7p' "$0"; exit 0 ;;
+    -h|--help) sed -n '2,12p' "$0"; exit 0 ;;
     *) echo "Unbekannte Option: $1" >&2; exit 2 ;;
   esac
   shift
 done
 [ "$(id -u)" -eq 0 ] || { echo "Bitte mit sudo ausführen." >&2; exit 1; }
 [ "$(uname -s)" = Linux ] || { echo "Nur für Linux." >&2; exit 1; }
+case "$(uname -m)" in
+  x86_64|aarch64|arm64) ;;
+  armv7l|armv6l)
+    echo "32-Bit-ARM wird nicht unterstützt: Bitte ein 64-Bit-Betriebssystem installieren" >&2
+    echo "(Raspberry Pi OS Lite 64-bit, README „Raspberry Pi 3“)." >&2; exit 1 ;;
+  *) echo "Prozessor $(uname -m) wird nicht unterstützt (nur x86_64 und arm64)." >&2; exit 1 ;;
+esac
+RAM_MB=$(awk '/^MemTotal:/ {print int($2/1024)}' /proc/meminfo)
+if [ -z "$PI" ]; then
+  PI=0
+  if [ "$(uname -m)" = aarch64 ] && [ "$RAM_MB" -lt 1536 ]; then
+    PI=1; echo "Kleiner arm64-Rechner ($RAM_MB MB RAM) erkannt: Pi-Profil (--kein-pi schaltet ab)."
+  fi
+fi
+[ "$PI" -eq 1 ] && OHNE_BAU=1
 
 if [ "$ENTFERNEN" -eq 1 ]; then
   systemctl disable --now "$DIENST" 2>/dev/null || true
@@ -70,19 +93,46 @@ fi
 chown 999:999 "$SCHL" && chmod 600 "$SCHL" # Benutzer mysql im MariaDB-Image
 ersetze() { sed -i "/^$1=/d" "$ENV"; printf "%s='%s'\n" "$1" "${2//\'/}" >>"$ENV"; }
 [ -z "$DOMAIN" ] || ersetze NPC_DOMAIN "$DOMAIN"
+if [ "$PI" -eq 1 ]; then
+  # Gilt damit auch für jedes `docker compose …` von Hand im Ordner deploy/.
+  ersetze COMPOSE_FILE docker-compose.yml:docker-compose.pi.yml
+  setze NPC_MAX 6
+  swap_mb=$(awk '/^SwapTotal:/ {print int($2/1024)}' /proc/meminfo)
+  if [ "$swap_mb" -lt 1000 ]; then
+    echo "Hinweis: nur $swap_mb MB Swap. Für 1 GB RAM 1–2 GB Swap empfohlen (README „Raspberry Pi 3“)."
+  fi
+fi
 # Angaben aus setup.sh (oder von Hand gesetzt) übernehmen.
 for k in NPV_ADMIN_NAME NPV_ADMIN_PASSWORT NPV_KOORDINATOR_URL NPV_BIND NPC_MAX NPC_MAP NPC_PORT ${!NPV_VORGABE_@}; do
   [ -z "${!k:-}" ] || ersetze "$k" "${!k}"
 done
+
+if [ -n "${GITHUB_TOKEN:-}" ]; then
+  echo "$GITHUB_TOKEN" | docker login ghcr.io -u token --password-stdin >/dev/null 2>&1 || true
+fi
+BAUEN="--build"
+if [ "$OHNE_BAU" -eq 1 ]; then
+  # Fertiges Verwaltungs-Image (amd64, arm64) aus der CI dieses Repos.
+  VBILD="${NIVO_VERWALTUNG_IMAGE:-ghcr.io/sloppyhenry/nivo-city-verwaltung:latest}"
+  if docker pull "$VBILD"; then
+    docker tag "$VBILD" nivo-city-verwaltung:latest
+    BAUEN=""
+  elif docker image inspect nivo-city-verwaltung:latest >/dev/null 2>&1; then
+    echo "Warnung: $VBILD nicht ladbar, nehme das vorhandene nivo-city-verwaltung:latest."
+    BAUEN=""
+  elif [ "$PI" -eq 1 ]; then
+    echo "Verwaltungs-Image $VBILD nicht ladbar (privat? GITHUB_TOKEN mit read:packages setzen)." >&2
+    echo "Auf dem Pi wird nicht lokal gebaut (zu wenig RAM)." >&2; exit 1
+  else
+    echo "Warnung: $VBILD nicht ladbar, baue lokal."
+  fi
+fi
 
 PROFILE=""
 if [ "$SPIEL" -eq 1 ]; then
   # Fertiges Image aus der CI des Spiel-Repos laden (NIVO_SPIEL_IMAGE überschreibt);
   # ein lokal gebautes nivo-city-server:latest bleibt, wenn der Download scheitert.
   BILD="${NIVO_SPIEL_IMAGE:-ghcr.io/sloppyhenry/nivo-city-spielserver:latest}"
-  if [ -n "${GITHUB_TOKEN:-}" ]; then
-    echo "$GITHUB_TOKEN" | docker login ghcr.io -u token --password-stdin >/dev/null 2>&1 || true
-  fi
   if docker pull "$BILD"; then
     docker tag "$BILD" nivo-city-server:latest
   fi
@@ -106,7 +156,7 @@ After=docker.service network-online.target
 Type=oneshot
 RemainAfterExit=yes
 WorkingDirectory=$ZIEL/deploy
-ExecStart=/usr/bin/docker compose$PROFILE up -d --build --remove-orphans
+ExecStart=/usr/bin/docker compose$PROFILE up -d $BAUEN --remove-orphans
 ExecStop=/usr/bin/docker compose$PROFILE down
 TimeoutStartSec=1800
 
