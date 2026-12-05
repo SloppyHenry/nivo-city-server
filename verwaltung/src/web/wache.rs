@@ -76,12 +76,44 @@ impl FromRequestParts<Geteilt> for Verwaltung {
     }
 }
 
-/// Cookie-Kopf; `Secure`, außer der Aufruf kommt über localhost.
-pub fn cookie_setzen(token: &str, host: &str, max_alter: i64) -> HeaderValue {
-    let lokal = ["localhost", "127.0.0.1", "[::1]"].iter().any(|h| host == *h || host.starts_with(&format!("{h}:")));
-    let secure = if lokal { "" } else { "; Secure" };
+/// Cookie-Kopf. `Secure` über HTTPS (auch hinter einem Proxy, `X-Forwarded-Proto: https`)
+/// und für öffentliche Adressen; ohne `Secure` nur über `http://` an diesen Rechner oder im
+/// Heimnetz, sonst verwirft der Browser das Cookie und die Anmeldung hängt.
+pub fn cookie_setzen(token: &str, host: &str, https: bool, max_alter: i64) -> HeaderValue {
+    let secure = if https || !heimnetz(host) { "; Secure" } else { "" };
     let text = format!("{COOKIE}={token}; Path=/; HttpOnly; SameSite=Strict; Max-Age={max_alter}{secure}");
     HeaderValue::from_str(&text).unwrap_or(HeaderValue::from_static(""))
+}
+
+/// `Host`-Kopf ohne Port gehört zu diesem Rechner oder einem privaten Netz: 10/8, 172.16/12,
+/// 192.168/16, 169.254/16, 100.64/10, 127/8, IPv6 `::1`, fc00::/7, fe80::/10, Namen ohne
+/// Punkt und auf `.local`, `.lan`, `.home.arpa`, `.fritz.box`.
+pub fn heimnetz(host: &str) -> bool {
+    let h = host.trim().to_ascii_lowercase();
+    let name = if let Some(rest) = h.strip_prefix('[') {
+        rest.split(']').next().unwrap_or("").to_string()
+    } else {
+        h.rsplit_once(':')
+            .map(|(n, p)| if p.chars().all(|c| c.is_ascii_digit()) { n } else { h.as_str() })
+            .unwrap_or(&h)
+            .to_string()
+    };
+    if name.is_empty() {
+        return false;
+    }
+    if let Ok(ip) = name.parse::<std::net::IpAddr>() {
+        return match ip {
+            std::net::IpAddr::V4(v4) => {
+                let [a, b, ..] = v4.octets();
+                v4.is_loopback() || v4.is_private() || v4.is_link_local() || (a == 100 && (64..=127).contains(&b))
+            }
+            std::net::IpAddr::V6(v6) => {
+                let s = v6.segments()[0];
+                v6.is_loopback() || (s & 0xfe00) == 0xfc00 || (s & 0xffc0) == 0xfe80
+            }
+        };
+    }
+    !name.contains('.') || [".local", ".lan", ".home.arpa", ".fritz.box"].iter().any(|e| name.ends_with(e))
 }
 
 /// Strenge Köpfe für jede Antwort (kein Einbetten, nur eigene Quellen).
@@ -99,4 +131,39 @@ pub async fn sicherheitskoepfe(req: Request, next: Next) -> Response {
     );
     h.insert("cache-control", HeaderValue::from_static("no-store"));
     r
+}
+
+#[cfg(test)]
+mod cookie_tests {
+    use super::*;
+
+    #[test]
+    fn heimnetz_erkennt_private_adressen() {
+        for h in [
+            "localhost",
+            "127.0.0.1:24561",
+            "192.168.178.7:24561",
+            "10.0.0.2",
+            "172.20.1.1",
+            "[::1]:24561",
+            "[fd00::1]",
+            "raspberrypi",
+            "pi.local:80",
+            "nas.fritz.box",
+        ] {
+            assert!(heimnetz(h), "{h}");
+        }
+        for h in ["nivo-game.de", "8.8.8.8:24561", "172.32.0.1", "[2001:db8::1]:443", ""] {
+            assert!(!heimnetz(h), "{h}");
+        }
+    }
+
+    #[test]
+    fn secure_nur_wo_noetig() {
+        let c = |host: &str, https: bool| cookie_setzen("t", host, https, 60).to_str().unwrap().contains("Secure");
+        assert!(!c("192.168.178.7:24561", false), "Heimnetz über http");
+        assert!(!c("localhost:24561", false));
+        assert!(c("192.168.178.7:24561", true), "https bleibt Secure");
+        assert!(c("nivo-game.de", false), "öffentlich immer Secure");
+    }
 }
