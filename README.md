@@ -97,3 +97,7 @@ is much more relaxed: use `--kein-pi` there and just `--ohne-bauen`.
 
 Monitor with `docker stats --no-stream` and `vcgencmd measure_temp` (the Pi 3 throttles from
 80 °C, a heat sink helps).
+
+## License
+
+[MIT](LICENSE). The bundled fonts keep their own licenses (SIL OFL, see `assets/fonts/`).
