@@ -72,7 +72,8 @@ instead. To spare the SD card, use `zram-tools`.
 
 - Nothing is built on the Pi. Both images are pulled ready-made
   (`ghcr.io/sloppyhenry/nivo-city-verwaltung`, `ghcr.io/sloppyhenry/nivo-city-spielserver`);
-  building Rust would need more than 1 GB RAM. `--ohne-bauen` pulls the images on other machines too.
+  building Rust would need more than 1 GB RAM. Every other machine pulls the same images by default;
+  `--bauen` builds the admin service locally instead.
 - `deploy/docker-compose.pi.yml` is added via `COMPOSE_FILE` in `deploy/.env`. It sets memory
   limits (game server 480 MB, MariaDB 200 MB, admin service 160 MB, Caddy 64 MB, plus some swap;
   adjustable with `PI_RAM_*`/`PI_SWAP_*`) and a small MariaDB configuration
@@ -90,10 +91,10 @@ docker pull ghcr.io/sloppyhenry/nivo-city-spielserver:latest && docker tag ghcr.
 docker compose --profile spiel up -d
 ```
 
-**What to expect** (an estimate): on x86 the idle game server needs about 290 MB RAM and half a
-core at 60 Hz. An A53 core is roughly 3–4 times slower per clock, so at 30 Hz expect 60–100 % of
-one Pi core and **2–4 players** at the same time, up to about 6 at 20 Hz. A Pi 4/5 with 2 GB or more
-is much more relaxed: use `--kein-pi` there and just `--ohne-bauen`.
+**What to expect** (measured on a Pi 3 Model B with 8 test clients, game 0.3.0 with the city
+simulation in Rust): the game server idles at about 10 % of one core and needs about 30–45 % of one
+core with **8 players**, about 200 MB RAM. Starting the server takes about a minute. A Pi 4/5 with
+2 GB or more is much more relaxed: use `--kein-pi` there.
 
 Monitor with `docker stats --no-stream` and `vcgencmd measure_temp` (the Pi 3 throttles from
 80 °C, a heat sink helps).

@@ -2,9 +2,12 @@
 # Installs the admin service (Docker: admin service + MariaDB, optionally Caddy and the
 # game server) on a Linux server and sets it up as a systemd service.
 #   sudo deploy/install.sh [--domain spiel.example.org] [--spiel] [--ziel /opt/nivo-city-server]
-#                          [--pi] [--ohne-bauen]
-#   --ohne-bauen  pull the admin service as a finished image from ghcr.io instead of building it.
-#   --pi          Raspberry Pi 3 / 1 GB RAM: --ohne-bauen, memory limits, small MariaDB,
+#                          [--pi] [--bauen]
+#   Admin service and game server come as finished images from ghcr.io (amd64, arm64).
+#   --bauen       build the admin service locally from this checkout instead (needs Rust in
+#                 Docker, several minutes, not on the Pi). Without it, a failed download
+#                 falls back to building locally (except on the Pi).
+#   --pi          Raspberry Pi 3 / 1 GB RAM: memory limits, small MariaDB,
 #                 fewer players and a 30 Hz server loop (deploy/docker-compose.pi.yml).
 #                 Chosen automatically on arm64 with < 1.5 GB RAM; --kein-pi disables it.
 #   sudo deploy/install.sh --entfernen [--daten-loeschen]
@@ -12,7 +15,7 @@
 # Secrets are generated randomly on the first run and stay in <ziel>/deploy/.env.
 set -euo pipefail
 QUELLE="$(cd "$(dirname "$0")/.." && pwd)"
-ZIEL=/opt/nivo-city-server DOMAIN="" SPIEL=0 ENTFERNEN=0 DATEN_WEG=0 PI="" OHNE_BAU=0
+ZIEL=/opt/nivo-city-server DOMAIN="" SPIEL=0 ENTFERNEN=0 DATEN_WEG=0 PI="" OHNE_BAU=1
 DIENST=nivo-city-server
 while [ $# -gt 0 ]; do
   case "$1" in
@@ -21,10 +24,11 @@ while [ $# -gt 0 ]; do
     --spiel) SPIEL=1 ;;
     --pi) PI=1 ;;
     --kein-pi) PI=0 ;;
-    --ohne-bauen) OHNE_BAU=1 ;;
+    --ohne-bauen) OHNE_BAU=1 ;;  # default now; kept for old calls
+    --bauen) OHNE_BAU=0 ;;
     --entfernen) ENTFERNEN=1 ;;
     --daten-loeschen) DATEN_WEG=1 ;;
-    -h|--help) sed -n '2,12p' "$0"; exit 0 ;;
+    -h|--help) sed -n '2,15p' "$0"; exit 0 ;;
     *) echo "Unbekannte Option: $1" >&2; exit 2 ;;
   esac
   shift
