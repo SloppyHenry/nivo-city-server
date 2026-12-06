@@ -1,0 +1,40 @@
+# Admin service (Rust) for Nivo City. Build from the project folder:
+#   docker build -f deploy/Dockerfile.verwaltung -t nivo-city-verwaltung .
+# Multiple platforms (CI, see .github/workflows/verwaltung.yml):
+#   docker buildx build --platform linux/amd64,linux/arm64 -f deploy/Dockerfile.verwaltung .
+# Rust always runs natively on the build machine ($BUILDPLATFORM) and cross-compiles for
+# arm64; Rust under QEMU would be many times slower. Do not build on a Raspberry Pi,
+# pull the finished image instead (README, "Raspberry Pi 3").
+FROM --platform=$BUILDPLATFORM rust:1-bookworm AS bau
+ARG TARGETARCH
+RUN case "$TARGETARCH" in \
+      amd64) echo x86_64-unknown-linux-gnu >/ziel ;; \
+      arm64) echo aarch64-unknown-linux-gnu >/ziel \
+        && dpkg --add-architecture arm64 && apt-get update \
+        && apt-get install -y --no-install-recommends gcc-aarch64-linux-gnu libc6-dev-arm64-cross \
+        && rm -rf /var/lib/apt/lists/* ;; \
+      *) echo "Plattform $TARGETARCH nicht unterstützt" >&2; exit 1 ;; \
+    esac && rustup target add "$(cat /ziel)"
+ENV CARGO_TARGET_AARCH64_UNKNOWN_LINUX_GNU_LINKER=aarch64-linux-gnu-gcc \
+    CC_aarch64_unknown_linux_gnu=aarch64-linux-gnu-gcc
+WORKDIR /bau
+COPY . ./
+RUN cargo build --release -p npv-verwaltung --target "$(cat /ziel)" \
+    && cp "target/$(cat /ziel)/release/npv-verwaltung" /npv-verwaltung
+
+FROM debian:bookworm-slim
+RUN apt-get update && apt-get install -y --no-install-recommends ca-certificates curl \
+    && rm -rf /var/lib/apt/lists/* \
+    && useradd --create-home --uid 10001 neon
+COPY --from=bau /npv-verwaltung /opt/verwaltung/
+COPY verwaltung/web /opt/verwaltung/web
+COPY assets/fonts /opt/verwaltung/schrift
+# Everything else comes from environment variables (see docs/SELF_HOSTING.md); never put secrets here.
+ENV NPV_WEB=0.0.0.0:24561 NPV_KOPPLUNG=0.0.0.0:24562 \
+    NPV_WEB_DIR=/opt/verwaltung/web NPV_SCHRIFT_DIR=/opt/verwaltung/schrift NPV_PROXY=1
+USER neon
+WORKDIR /opt/verwaltung
+EXPOSE 24561/tcp 24562/tcp
+HEALTHCHECK --interval=15s --timeout=5s --start-period=20s --retries=3 \
+  CMD ["curl", "-fsS", "http://127.0.0.1:24561/ready"]
+ENTRYPOINT ["/opt/verwaltung/npv-verwaltung"]

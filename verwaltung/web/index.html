@@ -1,0 +1,27 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Nivo City – Server-Verwaltung</title>
+  <link rel="icon" href="bild/nivo_icon.svg">
+  <link rel="stylesheet" href="css/farben.css">
+  <link rel="stylesheet" href="css/basis.css">
+  <link rel="stylesheet" href="css/teile.css">
+  <link rel="stylesheet" href="css/layout.css">
+  <script type="module" src="js/app.js"></script>
+</head>
+<body>
+  <header class="kopf">
+    <button class="menue-knopf klein" id="menue" aria-label="Menü">☰</button>
+    <div class="logo"><img src="bild/nivo_logo.svg" alt="Nivo City">Server-Verwaltung</div>
+    <div class="wer" id="wer"></div>
+    <button class="klein versteckt" id="abmelden">Abmelden</button>
+  </header>
+  <div class="rahmen">
+    <nav id="nav" class="versteckt"></nav>
+    <main id="inhalt"><p class="leise blinken">Lade …</p></main>
+  </div>
+  <div class="meldung" id="meldung" aria-live="polite"></div>
+</body>
+</html>

@@ -1,0 +1,92 @@
+# Scaling test: two instances of the admin service on one MariaDB, alternating behind
+# Caddy. Start from deploy/ with the same values in .env:
+#   docker compose -f docker-compose.skalierung.yml up -d --build
+# Check: tools/skalierung_probe.sh (login via Caddy, the session is valid on both).
+# The game server couples to verwaltung1; jobs from verwaltung2 go through the database.
+x-daten: &spieldaten "/spiel/godot/app_userdata/Nivo City"
+x-verwaltung: &verwaltung
+  build:
+    context: ..
+    dockerfile: deploy/Dockerfile.verwaltung
+  image: nivo-city-verwaltung:latest
+  init: true
+  restart: unless-stopped
+  volumes:
+    - weltstand:/spiel
+  depends_on:
+    mariadb:
+      condition: service_healthy
+
+x-umgebung: &umgebung
+  NPV_DB: mysql://nivocity:${MARIADB_PASSWORD:?MARIADB_PASSWORD fehlt}@mariadb:3306/nivocity
+  NPV_GEHEIMNIS: ${NPV_GEHEIMNIS:?NPV_GEHEIMNIS fehlt}
+  NPV_SCHLUESSEL: ${NPV_SCHLUESSEL:?NPV_SCHLUESSEL fehlt}
+  NPV_ADMIN_NAME: ${NPV_ADMIN_NAME:-}
+  NPV_ADMIN_PASSWORT: ${NPV_ADMIN_PASSWORT:-}
+  NPV_DATEN: *spieldaten
+
+services:
+  spielserver:
+    build:
+      context: ..
+      dockerfile: deploy/Dockerfile
+    image: nivo-city-server:latest
+    init: true
+    restart: unless-stopped
+    environment:
+      NPC_PORT: ${NPC_PORT:-24560}
+      NPC_MAP: ${NPC_MAP:-neontal}
+      NPC_DIENST: ws://verwaltung1:24562
+      NPC_DIENST_GEHEIMNIS: ${NPV_GEHEIMNIS:?NPV_GEHEIMNIS fehlt}
+    volumes:
+      - weltstand:/data
+    depends_on:
+      - verwaltung1
+
+  verwaltung1:
+    <<: *verwaltung
+    environment:
+      <<: *umgebung
+      NPV_INSTANZ: verwaltung1
+
+  verwaltung2:
+    <<: *verwaltung
+    environment:
+      <<: *umgebung
+      NPV_INSTANZ: verwaltung2
+
+  mariadb:
+    image: mariadb:11
+    restart: unless-stopped
+    environment:
+      MARIADB_DATABASE: nivocity
+      MARIADB_USER: nivocity
+      MARIADB_PASSWORD: ${MARIADB_PASSWORD:?MARIADB_PASSWORD fehlt}
+      MARIADB_ROOT_PASSWORD: ${MARIADB_ROOT_PASSWORD:?MARIADB_ROOT_PASSWORD fehlt}
+    healthcheck:
+      test: ["CMD", "healthcheck.sh", "--connect", "--innodb_initialized"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+    volumes:
+      - datenbank:/var/lib/mysql
+      # Encryption at rest; key from deploy/geheim/ (created by install.sh, never in the repo).
+      - ./mariadb/verschluesselung.cnf:/etc/mysql/conf.d/verschluesselung.cnf:ro
+      - ./geheim/mariadb.key:/etc/mysql/geheim/mariadb.key:ro
+
+  caddy:
+    image: caddy:2
+    restart: unless-stopped
+    environment:
+      NPC_PORT: ${NPC_PORT:-24560}
+    ports:
+      - "8080:8080"
+    volumes:
+      - ./Caddyfile.skalierung:/etc/caddy/Caddyfile:ro
+    depends_on:
+      - verwaltung1
+      - verwaltung2
+
+volumes:
+  weltstand:
+  datenbank:

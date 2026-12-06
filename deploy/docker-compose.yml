@@ -1,0 +1,114 @@
+# Start from the deploy/ folder (or via deploy/install.sh), values in deploy/.env (never in the repo):
+#   docker compose up -d --build                  admin service and MariaDB
+#   docker compose --profile spiel up -d          plus the game server (image
+#                                                 nivo-city-server:latest from the game repo)
+#   docker compose --profile wss up -d --build    plus Caddy with HTTPS/wss://$NPC_DOMAIN
+# Required in .env: NPV_GEHEIMNIS, NPV_SCHLUESSEL (≥ 32 characters each), MARIADB_PASSWORD,
+# MARIADB_ROOT_PASSWORD. Without NPV_ADMIN_PASSWORT the setup code is printed to the log.
+x-daten: &spieldaten "/spiel/godot/app_userdata/Nivo City"
+
+services:
+  spielserver:
+    image: nivo-city-server:latest
+    profiles: [spiel]
+    init: true
+    restart: unless-stopped
+    environment:
+      NPC_PORT: ${NPC_PORT:-24560}
+      NPC_MAP: ${NPC_MAP:-neontal}
+      NPC_WORLD: ${NPC_WORLD:-}
+      NPC_MAX: ${NPC_MAX:-16}
+      NPC_DIENST: ws://verwaltung:24562
+      NPC_DIENST_GEHEIMNIS: ${NPV_GEHEIMNIS:?NPV_GEHEIMNIS fehlt}
+    ports:
+      # Make it reachable only through the proxy: NPC_BIND=127.0.0.1
+      - "${NPC_BIND:-0.0.0.0}:${NPC_PORT:-24560}:${NPC_PORT:-24560}"
+    volumes:
+      - weltstand:/data
+    depends_on:
+      - verwaltung
+
+  verwaltung:
+    build:
+      context: ..
+      dockerfile: deploy/Dockerfile.verwaltung
+    image: nivo-city-verwaltung:latest
+    init: true
+    restart: unless-stopped
+    environment:
+      NPV_DB: mysql://nivocity:${MARIADB_PASSWORD:?MARIADB_PASSWORD fehlt}@mariadb:3306/nivocity
+      NPV_GEHEIMNIS: ${NPV_GEHEIMNIS:?NPV_GEHEIMNIS fehlt}
+      NPV_SCHLUESSEL: ${NPV_SCHLUESSEL:?NPV_SCHLUESSEL fehlt}
+      NPV_ADMIN_NAME: ${NPV_ADMIN_NAME:-}
+      NPV_ADMIN_PASSWORT: ${NPV_ADMIN_PASSWORT:-}
+      NPV_DATEN: *spieldaten
+      # Defaults from the installer; values changed in the web UI take precedence.
+      NPV_VORGABE_NAME: ${NPV_VORGABE_NAME:-}
+      NPV_VORGABE_BESCHREIBUNG: ${NPV_VORGABE_BESCHREIBUNG:-}
+      NPV_VORGABE_MAX_SPIELER: ${NPC_MAX:-}
+      NPV_VORGABE_KARTE: ${NPC_MAP:-}
+      NPV_VORGABE_REGISTRIERUNG: ${NPV_VORGABE_REGISTRIERUNG:-}
+      NPV_VORGABE_OEFFENTLICH: ${NPV_VORGABE_OEFFENTLICH:-}
+      NPV_VORGABE_OEFFENTLICHE_ADRESSE: ${NPV_VORGABE_OEFFENTLICHE_ADRESSE:-}
+      NPV_VORGABE_LISTENDIENST: ${NPV_VORGABE_LISTENDIENST:-}
+      # Remote access without port forwarding: iroh over UDP,
+      # registration with the coordinator, relay as a fallback. NPV_FERN=aus disables it.
+      NPV_FERN: ${NPV_FERN:-0.0.0.0:24563}
+      NPV_VERMITTLUNG: ${NPV_VERMITTLUNG:-https://nivo-game.de}
+      # Central Nivo accounts (login in the game via the coordinator); empty = local accounts.
+      NPV_KOORDINATOR_URL: ${NPV_KOORDINATOR_URL:-}
+      NPV_RELAY_URL: ${NPV_RELAY_URL:-https://relay.nivo-game.de}
+      NPV_SPIEL_WS: ws://spielserver:${NPC_PORT:-24560}
+    ports:
+      # Admin UI from outside only through Caddy (HTTPS); locally for setup.
+      # NPV_BIND=0.0.0.0 makes it reachable in the home network (without HTTPS!).
+      - "${NPV_BIND:-127.0.0.1}:${NPV_PORT:-24561}:24561"
+      # iroh (UDP). Port forwarding is not required but helps direct connections.
+      - "0.0.0.0:${NPV_FERN_PORT:-24563}:24563/udp"
+    volumes:
+      - weltstand:/spiel
+    depends_on:
+      mariadb:
+        condition: service_healthy
+
+  mariadb:
+    image: mariadb:11
+    restart: unless-stopped
+    environment:
+      MARIADB_DATABASE: nivocity
+      MARIADB_USER: nivocity
+      MARIADB_PASSWORD: ${MARIADB_PASSWORD:?MARIADB_PASSWORD fehlt}
+      MARIADB_ROOT_PASSWORD: ${MARIADB_ROOT_PASSWORD:?MARIADB_ROOT_PASSWORD fehlt}
+    healthcheck:
+      test: ["CMD", "healthcheck.sh", "--connect", "--innodb_initialized"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+    volumes:
+      - datenbank:/var/lib/mysql
+      # Encryption at rest; key from deploy/geheim/ (created by install.sh, never in the repo).
+      - ./mariadb/verschluesselung.cnf:/etc/mysql/conf.d/verschluesselung.cnf:ro
+      - ./geheim/mariadb.key:/etc/mysql/geheim/mariadb.key:ro
+
+  caddy:
+    image: caddy:2
+    profiles: [wss]
+    restart: unless-stopped
+    environment:
+      NPC_DOMAIN: ${NPC_DOMAIN:-spiel.example.org}
+      NPC_PORT: ${NPC_PORT:-24560}
+    ports:
+      - "80:80"
+      - "443:443"
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy_data:/data
+      - caddy_config:/config
+    depends_on:
+      - verwaltung
+
+volumes:
+  weltstand:
+  datenbank:
+  caddy_data:
+  caddy_config:

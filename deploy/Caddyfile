@@ -1,0 +1,21 @@
+# TLS terminates here: Caddy fetches the certificate itself and forwards the WebSocket
+# connection. Guests enter wss://<NPC_DOMAIN>.
+# Admin UI (/admin, /api) and game API (/konto) go to the admin service.
+{$NPC_DOMAIN:spiel.example.org} {
+	handle /admin* {
+		reverse_proxy verwaltung:24561
+	}
+	handle /api/* {
+		reverse_proxy verwaltung:24561
+	}
+	handle /schrift/* {
+		reverse_proxy verwaltung:24561
+	}
+	handle_path /konto/* {
+		rewrite * /api/spiel{uri}
+		reverse_proxy verwaltung:24561
+	}
+	handle {
+		reverse_proxy spielserver:{$NPC_PORT:24560}
+	}
+}

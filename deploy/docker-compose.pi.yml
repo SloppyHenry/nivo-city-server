@@ -1,0 +1,24 @@
+# Add-on for the Raspberry Pi 3 (1 GB RAM, 64-bit OS), see README "Raspberry Pi 3".
+# install.sh --pi adds it to .env (COMPOSE_FILE), so it applies to every
+# `docker compose …` in the deploy/ folder. Images come ready-made from ghcr.io, nothing is built.
+services:
+  spielserver:
+    environment:
+      # Server loop instead of 60 Hz (roughly halves the CPU load, movement stays smooth
+      # because the simulation uses the frame time).
+      NPC_FPS: ${NPC_FPS:-30}
+    mem_limit: ${PI_RAM_SPIEL:-480m}
+    memswap_limit: ${PI_SWAP_SPIEL:-800m}
+  verwaltung:
+    mem_limit: ${PI_RAM_VERWALTUNG:-160m}
+    memswap_limit: ${PI_SWAP_VERWALTUNG:-256m}
+    environment:
+      # Otherwise tokio creates one worker thread per core; two are enough here.
+      TOKIO_WORKER_THREADS: ${PI_FAEDEN_VERWALTUNG:-2}
+  mariadb:
+    mem_limit: ${PI_RAM_DB:-200m}
+    memswap_limit: ${PI_SWAP_DB:-320m}
+    volumes:
+      - ./mariadb/klein.cnf:/etc/mysql/conf.d/zz-klein.cnf:ro
+  caddy:
+    mem_limit: 64m
