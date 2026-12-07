@@ -75,6 +75,10 @@ async fn anmelden_anfragen_und_ereignisse() {
     assert_eq!(json_lesen(&mut r1, 5).await.unwrap(), ereignis);
     assert_eq!(json_lesen(&mut r2, 5).await.unwrap(), ereignis);
 
+    s1.finish().unwrap();
+    let zu = spiel_lesen(&mut ws).await;
+    assert_eq!((zu["nachricht"]["typ"].as_str(), zu["nachricht"]["offen"].as_i64()), (Some("handy_status"), Some(0)));
+
     drop(ws);
-    assert!(json_lesen(&mut r1, 5).await.is_err(), "Spielserver weg: App wird getrennt");
+    assert!(json_lesen(&mut r2, 5).await.is_err(), "Spielserver weg: App wird getrennt");
 }

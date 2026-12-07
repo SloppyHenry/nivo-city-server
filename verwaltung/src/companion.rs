@@ -30,7 +30,8 @@ const PRUEF_TAKT: Duration = Duration::from_secs(30);
 /// An app sends at least a `ping` in this time.
 const STILLE: Duration = Duration::from_secs(90);
 /// What an app may ask the game server.
-const ERLAUBT: [&str; 4] = ["schicht_starten", "schicht_beenden", "kontakt_aendern", "handy_aendern"];
+const ERLAUBT: [&str; 6] =
+    ["schicht_starten", "schicht_beenden", "kontakt_aendern", "handy_aendern", "geraet_aendern", "handy_status"];
 
 struct Eintrag {
     konto: String,
@@ -187,10 +188,17 @@ where
         schleife(app, &token, &konto, id, &mut s, r, ein).await
     }
     .await;
+    // A dropped app is no longer in the foreground; the game server also times it out.
+    app.an_spiel(geschlossen(&konto, id));
     if app.companion.weg(id) {
         app.an_spiel(json!({"typ": "companion_ab", "konto": konto}));
     }
     ergebnis
+}
+
+fn geschlossen(konto: &str, id: u64) -> Value {
+    let status = json!({"typ": "handy_status", "anfrage_id": 0, "spieler_id": konto, "offen": 0});
+    json!({"typ": "companion_anfrage", "konto": konto, "verbindung": id, "nachricht": status})
 }
 
 /// One request of the app: `None` = close, otherwise what to answer right away.
