@@ -5,6 +5,7 @@ pub mod ablage;
 pub mod anmeldequelle;
 pub mod app;
 pub mod bremse;
+pub mod companion;
 pub mod fern;
 pub mod geheim;
 pub mod karten;
