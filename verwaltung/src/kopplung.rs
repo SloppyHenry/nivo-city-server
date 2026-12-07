@@ -72,10 +72,14 @@ async fn gekoppelt(app: &Geteilt, tx: tokio::sync::mpsc::UnboundedSender<Value>)
     });
     let werte = app.werte_fuer_spiel();
     let _ = tx.send(json!({"typ": "einstellungen", "werte": werte}));
+    for an in app.companion.anmeldungen() {
+        let _ = tx.send(an);
+    }
 }
 
 fn getrennt(app: &Geteilt) {
     *app.spiel.lock().unwrap_or_else(|e| e.into_inner()) = None;
+    app.companion.alle_weg();
     app.mit(|k| {
         k.kopplung_setzen(None);
         k.messwerte.verbunden = false;
@@ -104,6 +108,10 @@ pub fn bearbeiten(app: &Geteilt, v: &Value) -> Option<Value> {
     let text = |k: &str| v[k].as_str().unwrap_or("").to_string();
     match v["typ"].as_str().unwrap_or("") {
         "token_pruefen" => Some(token(app, v)),
+        "companion_nachricht" => {
+            app.companion.verteilen(&text("konto"), v["verbindung"].as_u64().unwrap_or(0), &v["nachricht"]);
+            None
+        }
         "ereignis" => {
             let (art, konto) = (text("art"), text("konto"));
             app.mit(|k| {

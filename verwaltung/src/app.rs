@@ -24,6 +24,8 @@ pub struct App {
     pub anfragen: AtomicU64,
     /// Fernzugang (iroh), sobald gestartet.
     pub fern: std::sync::OnceLock<crate::fern::FernRef>,
+    /// Open connections of the companion app.
+    pub companion: crate::companion::Verteiler,
 }
 
 pub type Geteilt = Arc<App>;
@@ -41,6 +43,7 @@ impl App {
             leiter: AtomicBool::new(false),
             anfragen: AtomicU64::new(0),
             fern: std::sync::OnceLock::new(),
+            companion: Default::default(),
         })
     }
 

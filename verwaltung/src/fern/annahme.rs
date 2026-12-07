@@ -1,6 +1,7 @@
 //! Accepting iroh connections: first the access stream (password/token), then every
 //! further stream goes to the game server (`{"typ":"spiel"}` → WebSocket) or the game API
-//! (`{"typ":"konto"}` → HTTP to our own web address). See `rahmen.rs`.
+//! (`{"typ":"konto"}` → HTTP to our own web address) or the companion layer
+//! (`{"typ":"companion"}`, `crate::companion`). See `rahmen.rs`.
 use super::rahmen::{json_lesen, json_schreiben, lesen, schreiben};
 use super::zugang::Ergebnis;
 use super::{melden::id_text, FernRef, Verbindung};
@@ -135,6 +136,7 @@ async fn strom(
             let url = spiel_url(&app.konfig.spiel_ws, &app.konfig.geheimnis, &herkunft(conn).await, jetzt());
             spiel(&url, s, r).await
         }
+        Some("companion") => crate::companion::bedienen(app, &kopf, s, r).await,
         Some("konto") => {
             let antwort = konto(fern.web, &kopf).await;
             json_schreiben(&mut s, &antwort).await?;
