@@ -30,8 +30,21 @@ const PRUEF_TAKT: Duration = Duration::from_secs(30);
 /// An app sends at least a `ping` in this time.
 const STILLE: Duration = Duration::from_secs(90);
 /// What an app may ask the game server.
-const ERLAUBT: [&str; 6] =
-    ["schicht_starten", "schicht_beenden", "kontakt_aendern", "handy_aendern", "geraet_aendern", "handy_status"];
+const ERLAUBT: [&str; 13] = [
+    "schicht_starten",
+    "schicht_beenden",
+    "kontakt_aendern",
+    "handy_aendern",
+    "geraet_aendern",
+    "handy_status",
+    "app_aendern",
+    "nachricht_senden",
+    "post_gelesen",
+    "spieler_liste",
+    "markt_holen",
+    "auftrag_einstellen",
+    "auftrag_aendern",
+];
 
 struct Eintrag {
     konto: String,

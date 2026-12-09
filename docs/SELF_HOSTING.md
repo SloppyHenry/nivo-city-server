@@ -132,3 +132,14 @@ leaves and at least every 5 seconds. A backup means copying the volumes `weltsta
 - SIGTERM writes pending changes and exits.
 - Scaling test with two instances behind Caddy:
   `docker compose -f docker-compose.skalierung.yml up -d --build`, then `tools/skalierung_probe.sh`.
+
+## Updating: rebuild the game server too
+
+Game rules live in the game's native library (`native/rust` in nivo-city). An update of the
+admin service alone is not enough when a release adds messages (e.g. companion features):
+
+1. Rebuild the library (`tools/native_build.sh` in nivo-city) and export the game server again
+   (`tools/server/export.sh`), or pull the matching server image.
+2. Restart game server and admin service together.
+
+Without the new library the server runs, but shifts, phones, apps and messages refuse changes.

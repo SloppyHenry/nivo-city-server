@@ -13,7 +13,7 @@ use serde_json::{json, Value};
 use std::time::Duration;
 
 /// Longest message from the game server.
-const MAX_NACHRICHT: usize = 64 * 1024;
+const MAX_NACHRICHT: usize = 320 * 1024;
 
 pub fn router(app: Geteilt) -> Router {
     Router::new().route("/", get(annehmen)).with_state(app)

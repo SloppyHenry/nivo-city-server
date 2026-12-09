@@ -11,8 +11,8 @@ messages (see `docs/companion/PROTOCOL.md` in the game repository).
 - No avatar and no player slot: the service talks to the game server over the coupling.
 - Per connection: 5 requests per second (bursts of 15), 4096 bytes per request, closed after
   50 violations or 90 seconds of silence (send `ping`). At most 4 connections per account.
-- Only shift, contact, phone, device and phone status requests are forwarded; the account is
-  always the checked one.
+- Only shift, contact, phone, device, status, app store, message, player directory and order market requests
+  are forwarded; the account is always the checked one.
 - When a connection ends, the service sends `handy_status` with `offen: 0` for it.
 - Needs remote access (iroh) and the coupled game server on the same instance.
 
