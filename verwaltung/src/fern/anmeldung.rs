@@ -28,10 +28,13 @@ pub fn angaben(app: &Geteilt, fern: &FernRef) -> Value {
 
 /// Register once; remembers code and status.
 pub async fn einmal(app: &Geteilt, fern: &FernRef, client: &reqwest::Client) -> Result<String, String> {
-    let r = aufruf(client, &app.konfig.vermittlung_url, &fern.schluessel, "anmelden", angaben(app, fern)).await;
+    let mut m = angaben(app, fern);
+    crate::loeschauftraege::anhaengen(&mut m);
+    let r = aufruf(client, &app.konfig.vermittlung_url, &fern.schluessel, "anmelden", m.clone()).await;
     let mut status = fern.status.lock().unwrap_or_else(|e| e.into_inner());
     match r {
         Ok(v) => {
+            crate::loeschauftraege::nach_meldung(app, &m, &v);
             let code = v["code"].as_str().unwrap_or("").to_string();
             *fern.code.lock().unwrap_or_else(|e| e.into_inner()) = code.clone();
             *status = "gemeldet".into();

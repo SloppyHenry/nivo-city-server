@@ -14,6 +14,7 @@ pub mod konfig;
 pub mod koordinator;
 pub mod kopplung;
 pub mod liste_melden;
+pub mod loeschauftraege;
 pub mod logs;
 pub mod mail;
 pub mod passwort;
