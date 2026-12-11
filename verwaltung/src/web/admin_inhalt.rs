@@ -5,7 +5,8 @@ use crate::karten;
 use crate::kern::verwalter::Recht;
 use crate::zeit::jetzt;
 use axum::extract::{DefaultBodyLimit, Path, Query, State};
-use axum::http::StatusCode;
+use axum::http::{header, StatusCode};
+use axum::response::{IntoResponse, Response};
 use axum::routing::{get, post};
 use axum::{Json, Router};
 use serde::Deserialize;
@@ -21,6 +22,7 @@ pub fn routen() -> Router<Geteilt> {
         )
         .route("/karten/{id}/aktiv", post(aktiv))
         .route("/karten/{id}/loeschen", post(karte_loeschen))
+        .route("/karten/{id}/vorschau", get(karte_vorschau))
 }
 
 #[derive(Deserialize)]
@@ -88,4 +90,15 @@ async fn karte_loeschen(State(app): State<Geteilt>, v: Verwaltung, Path(id): Pat
     karten::loeschen(&kartenordner(&app), &id).map_err(|e| problem(StatusCode::BAD_REQUEST, &e))?;
     app.mit(|k| k.protokollieren("admin", &format!("{}: Karte {id} gelöscht", v.name()), "", jetzt()));
     ok()
+}
+
+async fn karte_vorschau(State(app): State<Geteilt>, _v: Verwaltung, Path(id): Path<String>) -> Response {
+    if !karten::gueltige_id(&id) {
+        return StatusCode::BAD_REQUEST.into_response();
+    }
+    let pfad = kartenordner(&app).join(&id).join("vorschau.png");
+    match std::fs::read(&pfad) {
+        Ok(bytes) => ([(header::CONTENT_TYPE, "image/png")], bytes).into_response(),
+        Err(_) => StatusCode::NOT_FOUND.into_response(),
+    }
 }

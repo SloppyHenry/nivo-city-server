@@ -7,8 +7,15 @@ export async function zeigen(ziel, ich) {
   const laden = async () => {
     const { karten, aktiv, laufend } = await holen("/karten");
     liste.replaceChildren(h("table", {},
-      h("tr", {}, ["Karte", "Ordner", "Größe", "Hochgeladen", "Zustand", ""].map((t) => h("th", {}, t))),
-      karten.map((k) => h("tr", {}, h("td", { klasse: "pink" }, k.name), h("td", { klasse: "mono" }, k.id),
+      h("tr", {}, ["Vorschau", "Karte", "Ordner", "Größe", "Hochgeladen", "Zustand", ""].map((t) => h("th", {}, t))),
+      karten.map((k) => h("tr", {},
+        h("td", {}, k.eingebaut ? h("span", { klasse: "leise" }, "—") : h("img", {
+          src: `/api/karten/${encodeURIComponent(k.id)}/vorschau`,
+          alt: k.name,
+          style: "width:96px;height:60px;object-fit:contain;background:#07040f;border:1px solid #a05cff;border-radius:3px;display:block",
+          onerror: (e) => { e.target.style.display = "none"; },
+        })),
+        h("td", { klasse: "pink" }, k.name), h("td", { klasse: "mono" }, k.id),
         h("td", {}, k.eingebaut ? "eingebaut" : groesse(k.groesse)), h("td", {}, datum(k.geaendert)),
         h("td", {}, k.id === aktiv ? h("span", { klasse: "abz gruen" }, "gewählt") : null,
           k.id === laufend ? h("span", { klasse: "abz cyan" }, "läuft") : null,
