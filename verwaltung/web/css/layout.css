@@ -41,3 +41,28 @@ main { flex: 1; min-width: 0; padding: 24px; max-width: 1200px; }
   .zwei { grid-template-columns: 1fr; }
   .wer { display: none; }
 }
+
+/* ---- Glass look, same as the in-game HUD and the website: rounded glass panels with a thin violet
+   edge and soft glow; calm sans labels, mono only for numbers. Overrides the square frames above. ---- */
+:root {
+  --glas: color-mix(in srgb, color-mix(in srgb, var(--fog) 22%, var(--night-sky)) 86%, transparent);
+  --glas-rand: 1px solid color-mix(in srgb, var(--neon-violet) 55%, transparent);
+  --glas-glow: 0 0 14px color-mix(in srgb, var(--neon-violet) 22%, transparent), inset 0 1px 0 color-mix(in srgb, var(--ui-text) 6%, transparent);
+  --rund: 12px;
+  --rund-klein: 8px;
+}
+.karte, .tabelle { background: var(--glas); border: var(--glas-rand); border-radius: var(--rund); box-shadow: var(--glas-glow); backdrop-filter: blur(8px); }
+.karte.hell { border-color: var(--neon-violet); }
+.kopf { border-bottom: var(--glas-rand); box-shadow: 0 4px 18px color-mix(in srgb, var(--neon-violet) 18%, transparent); background: var(--glas); backdrop-filter: blur(10px); }
+h1::after, .kopf h1::after { border-radius: 2px; background: var(--neon-violet); box-shadow: 0 0 8px color-mix(in srgb, var(--neon-violet) 60%, transparent); }
+h2, .karte > h2, .abschnitt > h2 { text-transform: none; letter-spacing: .3px; font-weight: 500; }
+th { text-transform: none; letter-spacing: .3px; font-size: 12px; }
+button, .knopf { border-radius: var(--rund-klein); border-width: 1px; }
+input, select, textarea { border-radius: var(--rund-klein); border: var(--glas-rand); }
+input:focus, select:focus, textarea:focus { border-color: var(--neon-violet); box-shadow: 0 0 8px color-mix(in srgb, var(--neon-violet) 50%, transparent); }
+nav a, nav button { border-radius: var(--rund-klein); margin: 1px 8px; border-left: 0 !important; }
+nav a.aktiv, nav button.aktiv { background: color-mix(in srgb, var(--neon-violet) 26%, transparent); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--neon-violet) 60%, transparent); }
+.abz, .marke-t, .art, nav button .zahl { border-radius: 999px; }
+.band, .banner, .meldung div, .geheimnis { border-radius: var(--rund-klein); border-width: 1px; }
+.balken { border-radius: 999px; overflow: hidden; }
+svg.verlauf { border-radius: var(--rund-klein); }
