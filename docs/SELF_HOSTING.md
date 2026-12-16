@@ -143,3 +143,52 @@ admin service alone is not enough when a release adds messages (e.g. companion f
 2. Restart game server and admin service together.
 
 Without the new library the server runs, but shifts, phones, apps and messages refuse changes.
+
+## Raspberry Pi 3
+
+A Pi 3 (Cortex-A53, 4 cores, **1 GB RAM**) is enough for a small server among friends.
+
+**Use a 64-bit OS**: Raspberry Pi OS Lite (64-bit) or Ubuntu Server arm64. The images only exist
+for `linux/amd64` and `linux/arm64`; `install.sh` stops on armv7. Run it headless without a desktop
+(saves about 200 MB RAM) and use a good SD card (A1/A2) or a USB SSD.
+
+**Set up swap** (1–2 GB; without it the kernel kills containers under load):
+
+```bash
+sudo dphys-swapfile swapoff && sudo sed -i 's/^#\?CONF_SWAPSIZE=.*/CONF_SWAPSIZE=1024/' /etc/dphys-swapfile && sudo dphys-swapfile setup && sudo dphys-swapfile swapon
+```
+
+On Ubuntu use `fallocate -l 1G /swapfile`, `mkswap`, `swapon` and an entry in `/etc/fstab`
+instead. To spare the SD card, use `zram-tools`.
+
+**Installation** works with the same `setup.sh` command. On arm64 with less than 1.5 GB RAM,
+`install.sh` picks the **Pi profile** by itself (force with `--pi`, disable with `--kein-pi`):
+
+- Nothing is built on the Pi. Both images are pulled ready-made
+  (`ghcr.io/sloppyhenry/nivo-city-verwaltung`, `ghcr.io/sloppyhenry/nivo-city-spielserver`);
+  building Rust would need more than 1 GB RAM. Every other machine pulls the same images by default;
+  `--bauen` builds the admin service locally instead.
+- `deploy/docker-compose.pi.yml` is added via `COMPOSE_FILE` in `deploy/.env`. It sets memory
+  limits (game server 480 MB, MariaDB 200 MB, admin service 160 MB, Caddy 64 MB, plus some swap;
+  adjustable with `PI_RAM_*`/`PI_SWAP_*`) and a small MariaDB configuration
+  (`deploy/mariadb/klein.cnf`).
+- The game server runs at **30 Hz** instead of 60 (`NPC_FPS`). The simulation uses the frame time,
+  so the game runs at the same speed. If it still stutters, set `NPC_FPS=20`.
+- Default limit of **6 players** (`NPC_MAX`, changeable in `/admin`).
+
+By hand, without `install.sh`:
+
+```bash
+cd deploy && echo 'COMPOSE_FILE=docker-compose.yml:docker-compose.pi.yml' >> .env
+docker pull ghcr.io/sloppyhenry/nivo-city-verwaltung:latest && docker tag ghcr.io/sloppyhenry/nivo-city-verwaltung:latest nivo-city-verwaltung:latest
+docker pull ghcr.io/sloppyhenry/nivo-city-spielserver:latest && docker tag ghcr.io/sloppyhenry/nivo-city-spielserver:latest nivo-city-server:latest
+docker compose --profile spiel up -d
+```
+
+**What to expect** (measured on a Pi 3 Model B with 8 test clients, game 0.3.0 with the city
+simulation in Rust): the game server idles at about 10 % of one core and needs about 30–45 % of one
+core with **8 players**, about 200 MB RAM. Starting the server takes about a minute. A Pi 4/5 with
+2 GB or more is much more relaxed: use `--kein-pi` there.
+
+Monitor with `docker stats --no-stream` and `vcgencmd measure_temp` (the Pi 3 throttles from
+80 °C, a heat sink helps).
