@@ -6,6 +6,22 @@ use serde_json::{json, Value};
 use std::collections::BTreeMap;
 
 pub const ART: &str = "einstellung";
+/// Weather situations of the game, in its order.
+pub const WETTERLAGEN: [&str; 10] =
+    ["klar", "leicht_bewoelkt", "bedeckt", "nebel", "niesel", "regen", "sturm", "gewitter", "schnee", "schneesturm"];
+const WETTER_JETZT: &[&str] = &[
+    "automatisch",
+    "klar",
+    "leicht_bewoelkt",
+    "bedeckt",
+    "nebel",
+    "niesel",
+    "regen",
+    "sturm",
+    "gewitter",
+    "schnee",
+    "schneesturm",
+];
 /// Central list service (coordinator) that all servers point to by default.
 pub const LISTENDIENST: &str = "https://nivo-game.de";
 
@@ -85,6 +101,46 @@ pub const ALLE: &[Beschreibung] = &[
     e!("taxi", "welt", "Taxis fahren", Schalter, true, false, true),
     e!("taxi_grundpreis", "welt", "Taxi: Grundpreis (CR)", Zahl { min: 0, max: 1000 }, 5, false, true),
     e!("taxi_meter_je_cr", "welt", "Taxi: Meter je CR", Zahl { min: 10, max: 5000 }, 250, false, true),
+    e!(
+        "wetter_jahreszeit",
+        "wetter",
+        "Jahreszeit (Schnee gibt es nur im Winter)",
+        Wahl { werte: &["fruehling", "sommer", "herbst", "winter"] },
+        "winter",
+        false,
+        false
+    ),
+    e!(
+        "wetter_haeufigkeit",
+        "wetter",
+        "Schlechtes Wetter",
+        Wahl { werte: &["nie", "selten", "normal", "oft"] },
+        "normal",
+        false,
+        false
+    ),
+    e!("wetter_klar", "wetter", "Klar", Schalter, true, false, false),
+    e!("wetter_leicht_bewoelkt", "wetter", "Leicht bewölkt", Schalter, true, false, false),
+    e!("wetter_bedeckt", "wetter", "Bedeckt", Schalter, true, false, false),
+    e!("wetter_nebel", "wetter", "Nebel", Schalter, true, false, false),
+    e!("wetter_niesel", "wetter", "Niesel", Schalter, true, false, false),
+    e!("wetter_regen", "wetter", "Regen", Schalter, true, false, false),
+    e!("wetter_sturm", "wetter", "Sturm", Schalter, true, false, false),
+    e!("wetter_gewitter", "wetter", "Gewitter", Schalter, true, false, false),
+    e!("wetter_schnee", "wetter", "Schnee", Schalter, true, false, false),
+    e!("wetter_schneesturm", "wetter", "Schneesturm", Schalter, true, false, false),
+    e!("wetter_jetzt", "wetter", "Wetter jetzt festlegen", Wahl { werte: WETTER_JETZT }, "automatisch", false, false),
+    e!(
+        "wetter_dauer",
+        "wetter",
+        "Festgelegtes Wetter hält",
+        Wahl { werte: &["1 stunde", "3 stunden", "6 stunden", "bis auf widerruf"] },
+        "bis auf widerruf",
+        false,
+        false
+    ),
+    // Order number of the last manual weather choice; the game applies each one once.
+    e!("wetter_auftrag", "intern", "Wetterauftrag", Zahl { min: 0, max: i64::MAX }, 0, false, false),
     e!("oeffentlich", "liste", "In der Serverliste zeigen", Schalter, false, false, false),
     e!(
         "oeffentliche_adresse",
@@ -186,9 +242,31 @@ impl Werte {
 
     /// Values for the game server (file `einstellungen.json`).
     pub fn fuer_spiel(&self) -> Value {
-        let m: serde_json::Map<String, Value> =
+        let mut m: serde_json::Map<String, Value> =
             ALLE.iter().filter(|b| b.spiel).map(|b| (b.schluessel.into(), self.wert(b.schluessel))).collect();
+        m.insert("wetter".into(), self.wetter());
+        m.insert("wetter_manuell".into(), self.wetter_manuell());
         Value::Object(m)
+    }
+
+    /// Weather settings in the game's form (season, frequency, allowed situations).
+    fn wetter(&self) -> Value {
+        let haeufigkeit = match self.text("wetter_haeufigkeit").as_str() {
+            "nie" => 0.0,
+            "selten" => 0.5,
+            "oft" => 2.0,
+            _ => 1.0,
+        };
+        let erlaubt: Vec<&str> = WETTERLAGEN.iter().copied().filter(|l| self.wahr(&format!("wetter_{l}"))).collect();
+        json!({"jahreszeit": self.text("wetter_jahreszeit"), "haeufigkeit": haeufigkeit, "erlaubt": erlaubt})
+    }
+
+    /// The manual weather order: situation ("" = automatic), hours (0 = until revoked), number.
+    fn wetter_manuell(&self) -> Value {
+        let jetzt = self.text("wetter_jetzt");
+        let lage = if jetzt == "automatisch" { String::new() } else { jetzt };
+        let stunden: f64 = self.text("wetter_dauer").split(' ').next().and_then(|z| z.parse().ok()).unwrap_or(0.0);
+        json!({"lage": lage, "stunden": stunden, "nr": self.zahl("wetter_auftrag")})
     }
 
     /// All values for the UI; secrets only as "set".
@@ -227,8 +305,13 @@ impl Kern {
             let b = beschreibung(k).ok_or_else(|| Fehler::neu(k, "Unbekannte Einstellung"))?;
             pruefen(b, v).map_err(|t| Fehler::neu(k, t))?;
         }
+        let mut neu = neu.clone();
+        if neu.contains_key("wetter_jetzt") || neu.contains_key("wetter_dauer") {
+            // A new manual weather choice gets a new number, so the game applies it once.
+            neu.insert("wetter_auftrag".into(), json!(jetzt.max(self.einstellungen.zahl("wetter_auftrag") + 1)));
+        }
         let mut neustart = Vec::new();
-        for (k, v) in neu {
+        for (k, v) in &neu {
             if self.einstellungen.wert(k) == *v {
                 continue;
             }
@@ -277,5 +360,25 @@ mod tests {
         assert_eq!(aus_text(b("taxi_meter_je_cr"), "5"), None, "at least 10 m per CR");
         assert_eq!(aus_text(b("verkehr_max_autos"), "1001"), None);
         assert!(b("verkehr_max_autos").neustart && !b("taxi_grundpreis").neustart);
+    }
+
+    #[test]
+    fn wetter_geht_als_ganzes_ans_spiel() {
+        let mut w = Werte::default();
+        let spiel = w.fuer_spiel();
+        assert_eq!(spiel["wetter"]["jahreszeit"], json!("winter"));
+        assert_eq!(spiel["wetter"]["haeufigkeit"], json!(1.0));
+        assert_eq!(spiel["wetter"]["erlaubt"].as_array().unwrap().len(), 10);
+        assert_eq!(spiel["wetter_manuell"], json!({"lage": "", "stunden": 0.0, "nr": 0}));
+        assert!(spiel.get("wetter_regen").is_none(), "single switches stay in the service");
+        w.laden("wetter_schnee", json!(false));
+        w.laden("wetter_haeufigkeit", json!("oft"));
+        w.laden("wetter_jetzt", json!("gewitter"));
+        w.laden("wetter_dauer", json!("3 stunden"));
+        let spiel = w.fuer_spiel();
+        assert!(!spiel["wetter"]["erlaubt"].as_array().unwrap().contains(&json!("schnee")));
+        assert_eq!(spiel["wetter"]["haeufigkeit"], json!(2.0));
+        assert_eq!(spiel["wetter_manuell"]["lage"], json!("gewitter"));
+        assert_eq!(spiel["wetter_manuell"]["stunden"], json!(3.0));
     }
 }

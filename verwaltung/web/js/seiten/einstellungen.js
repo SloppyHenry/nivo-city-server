@@ -2,7 +2,7 @@
 import { holen, senden } from "../api.js";
 import { h, melden } from "../ui.js";
 
-const GRUPPEN = { server: "Server", welt: "Welt", liste: "Serverliste", zugang: "Zugang", chat: "Chat", protokoll: "Protokoll" };
+const GRUPPEN = { server: "Server", welt: "Welt", wetter: "Wetter", liste: "Serverliste", zugang: "Zugang", chat: "Chat", protokoll: "Protokoll" };
 
 export async function zeigen(ziel, ich, nurGruppe = null) {
   const { beschreibung, werte } = await holen("/einstellungen");
