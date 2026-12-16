@@ -16,7 +16,7 @@ export async function zeigen(ziel, ich) {
   ziel.append(h("div", { klasse: "zwei" }, h("div", { klasse: "karte" }, h("h2", {}, "Passwort"), pw), zweifaktor(ich)));
 }
 
-function zweifaktor(ich) {
+export function zweifaktor(ich) {
   const box = h("div", { klasse: "karte" }, h("h2", {}, "Zwei-Faktor"));
   if (ich.zweifaktor) {
     box.append(h("p", { klasse: "gruen" }, "Eingerichtet. Bei jeder Anmeldung wird ein Code verlangt."));

@@ -142,11 +142,10 @@ fn einstellungen_pruefen_und_neustart() {
 #[test]
 fn verwalter_einrichten_und_rollen() {
     let mut k = Kern::neu(Staerke::TEST);
-    let code = k.einrichtung_vorbereiten().unwrap();
-    assert!(k.einrichten("falsch", "Chef", "geheim12345", T).is_err());
-    k.einrichten(&code, "Chef", "geheim12345", T).unwrap();
-    assert!(k.einrichten(&code, "Zwei", "geheim12345", T).is_err(), "Code nur einmal");
-    assert!(k.einrichtung_vorbereiten().is_none());
+    assert!(k.einrichten("Chef", "kurz", T).is_err(), "Mindestlänge");
+    k.einrichten("Chef", "geheim12345", T).unwrap();
+    assert!(k.einrichten("Zwei", "geheim12345", T).is_err(), "nur einmal");
+    assert!(!k.einrichten_vorgegeben("Drei", "x", T).unwrap(), "Umgebung nur ohne Verwalter");
     let (token, s) = k.admin_anmelden("chef", "geheim12345", "", "1", T).unwrap();
     assert_eq!(s.name, "Chef");
     assert!(k.admin_sitzung(&token, T + 60).is_some());
@@ -160,10 +159,16 @@ fn verwalter_einrichten_und_rollen() {
 }
 
 #[test]
+fn einrichten_aus_umgebung() {
+    let mut k = Kern::neu(Staerke::TEST);
+    assert!(k.einrichten_vorgegeben("admin", "admin", T).unwrap());
+    assert!(k.admin_anmelden("admin", "admin", "", "1", T).is_ok());
+}
+
+#[test]
 fn zwei_faktor() {
     let mut k = Kern::neu(Staerke::TEST);
-    let code = k.einrichtung_vorbereiten().unwrap();
-    k.einrichten(&code, "Chef", "geheim12345", T).unwrap();
+    k.einrichten("Chef", "geheim12345", T).unwrap();
     let (token, _) = k.admin_anmelden("Chef", "geheim12345", "", "1", T).unwrap();
     let (geheimnis, url) = k.totp_beginnen(&token).unwrap();
     assert!(url.starts_with("otpauth://totp/"));

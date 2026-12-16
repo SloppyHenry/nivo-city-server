@@ -26,8 +26,8 @@ Never commit this file.
 
 - `NPV_GEHEIMNIS` and `NPV_SCHLUESSEL`: at least 32 random characters each (`openssl rand -hex 32`)
 - `MARIADB_PASSWORD`, `MARIADB_ROOT_PASSWORD`
-- optional `NPV_ADMIN_NAME` and `NPV_ADMIN_PASSWORT` for the first operator account; without them a
-  one-time setup code is printed to the log (`docker compose logs verwaltung`)
+- optional `NPV_ADMIN_NAME` and `NPV_ADMIN_PASSWORT` for the first operator account; without them the
+  web interface asks for name and password on first visit, two-factor can be added right after
 
 ## Game server settings
 
@@ -96,7 +96,7 @@ The game server flag `--tls` (self-signed) is for tests only.
 
 Open `http://127.0.0.1:24561/admin/` on the server (or `https://<domain>/admin/` with the `wss`
 profile; from another machine use `ssh -L 24561:127.0.0.1:24561 <server>`). Sign in with the first
-operator account or the setup code from the log.
+operator account, or set name and password on the setup page.
 
 - **E-mail:** SMTP access under "E-Mail" (the password is stored encrypted and never shown again).
 - **Maps:** "Export" in the game's build mode creates `<name>.npkarte`; upload it under "Karten" and

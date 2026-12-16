@@ -35,14 +35,19 @@ async fn status(State(app): State<Geteilt>, req: Request) -> Antwort {
 
 #[derive(Deserialize)]
 struct Einrichten {
-    code: String,
     name: String,
     passwort: String,
 }
 
-async fn einrichten(State(app): State<Geteilt>, Json(e): Json<Einrichten>) -> Antwort {
-    app.mit(|k| k.einrichten(&e.code, &e.name, &e.passwort, jetzt()))?;
-    ok()
+/// First operator with name and password, then logged in right away.
+async fn einrichten(
+    State(app): State<Geteilt>,
+    Adresse(ip): Adresse,
+    kopf: HeaderMap,
+    Json(e): Json<Einrichten>,
+) -> Result<Response, super::Problem> {
+    app.mit(|k| k.einrichten(&e.name, &e.passwort, jetzt()))?;
+    sitzung_beginnen(&app, &e.name, &e.passwort, "", &ip, &kopf)
 }
 
 #[derive(Deserialize)]
@@ -59,7 +64,18 @@ async fn anmelden(
     kopf: HeaderMap,
     Json(a): Json<Anmelden>,
 ) -> Result<Response, super::Problem> {
-    let (token, s) = app.mit(|k| k.admin_anmelden(&a.name, &a.passwort, &a.code, &ip, jetzt()))?;
+    sitzung_beginnen(&app, &a.name, &a.passwort, &a.code, &ip, &kopf)
+}
+
+fn sitzung_beginnen(
+    app: &Geteilt,
+    name: &str,
+    pw: &str,
+    code: &str,
+    ip: &str,
+    kopf: &HeaderMap,
+) -> Result<Response, super::Problem> {
+    let (token, s) = app.mit(|k| k.admin_anmelden(name, pw, code, ip, jetzt()))?;
     let host = kopf.get(HOST).and_then(|h| h.to_str().ok()).unwrap_or("");
     let https = kopf.get("x-forwarded-proto").and_then(|h| h.to_str().ok()) == Some("https");
     let mut r = Json(json!({"name": s.name, "csrf": s.csrf})).into_response();
