@@ -189,4 +189,4 @@ else
   echo "Einladungscode: später in /admin unter „Freunde einladen“."
 fi
 grep -q '^NPV_ADMIN_PASSWORT=' "$ENV" \
-  || echo "Einrichtungscode: cd $ZIEL/deploy && docker compose logs verwaltung | grep -i code"
+  || echo "Admin-Zugang: beim ersten Aufruf von /admin Name und Passwort festlegen."

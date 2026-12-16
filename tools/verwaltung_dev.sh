@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Admin service for trying it out on this machine (without MariaDB, data under
 # build/verwaltung_dev/). UI: http://127.0.0.1:24561/admin/
-# The setup code is printed to the log on the first start.
+# On the first visit the UI asks for the operator name and password.
 set -euo pipefail
 cd "$(dirname "$0")/.."
 WURZEL="$PWD"
