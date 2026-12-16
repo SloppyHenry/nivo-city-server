@@ -73,6 +73,18 @@ pub const ALLE: &[Beschreibung] = &[
         true
     ),
     e!("karte", "server", "Karte", Text { max: 40 }, "neontal", true, true),
+    e!(
+        "verkehr_max_autos",
+        "welt",
+        "Höchstzahl KI-Autos (die Straßenlänge bestimmt die Zahl, höchstens so viele)",
+        Zahl { min: 10, max: 1000 },
+        400,
+        true,
+        true
+    ),
+    e!("taxi", "welt", "Taxis fahren", Schalter, true, false, true),
+    e!("taxi_grundpreis", "welt", "Taxi: Grundpreis (CR)", Zahl { min: 0, max: 1000 }, 5, false, true),
+    e!("taxi_meter_je_cr", "welt", "Taxi: Meter je CR", Zahl { min: 10, max: 5000 }, 250, false, true),
     e!("oeffentlich", "liste", "In der Serverliste zeigen", Schalter, false, false, false),
     e!(
         "oeffentliche_adresse",
@@ -251,5 +263,19 @@ mod tests {
         assert_eq!(aus_text(b("name"), "Mein Server"), Some(json!("Mein Server")));
         assert_eq!(aus_text(b("registrierung"), "kaputt"), None);
         assert_eq!(aus_text(b("name"), ""), None);
+    }
+
+    #[test]
+    fn welt_werte_gehen_ans_spiel() {
+        let w = Werte::default();
+        let spiel = w.fuer_spiel();
+        assert_eq!(spiel["verkehr_max_autos"], json!(400));
+        assert_eq!(spiel["taxi"], json!(true));
+        assert_eq!(spiel["taxi_grundpreis"], json!(5));
+        assert_eq!(spiel["taxi_meter_je_cr"], json!(250));
+        let b = |k| beschreibung(k).unwrap();
+        assert_eq!(aus_text(b("taxi_meter_je_cr"), "5"), None, "at least 10 m per CR");
+        assert_eq!(aus_text(b("verkehr_max_autos"), "1001"), None);
+        assert!(b("verkehr_max_autos").neustart && !b("taxi_grundpreis").neustart);
     }
 }

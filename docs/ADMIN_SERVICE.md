@@ -29,7 +29,7 @@ Game    ── iroh (QUIC, direct or relay) ──► admin service ────
 |---|---|---|
 | Übersicht (overview) | Players online, peak today, uptime, CPU, memory, frame time, traffic, disk space, recent errors | observer |
 | Freunde einladen (invite friends) | Invite code, QR code, link, optional server password | observer |
-| Einstellungen (settings) | Server name, player limit, map, registration, server list and other rules | observer (read), admin (change) |
+| Einstellungen (settings) | Server name, player limit, map, world (AI car limit, taxis and their tariff), registration, server list and other rules | observer (read), admin (change) |
 | Benutzer (users) | Search accounts; kick, ban, mute, whitelist, password reset code, delete | observer (read), moderator/admin (actions) |
 | Einladungen (invites) | Create and revoke invite codes for registration | admin |
 | Karten (maps) | Upload `.npkarte` files, set the active map, delete | observer (read), admin (change) |
