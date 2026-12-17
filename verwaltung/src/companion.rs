@@ -29,8 +29,9 @@ const MAX_VERSTOESSE: u32 = 50;
 const PRUEF_TAKT: Duration = Duration::from_secs(30);
 /// An app sends at least a `ping` in this time.
 const STILLE: Duration = Duration::from_secs(90);
-/// What an app may ask the game server.
-const ERLAUBT: [&str; 13] = [
+/// What an app may ask the game server. Same list as `ALLOWED` in the game's
+/// `companion_desk.gd`; the game checks again.
+const ERLAUBT: [&str; 26] = [
     "schicht_starten",
     "schicht_beenden",
     "kontakt_aendern",
@@ -44,6 +45,21 @@ const ERLAUBT: [&str; 13] = [
     "markt_holen",
     "auftrag_einstellen",
     "auftrag_aendern",
+    // Mobility: charging, map, navigation, taxi.
+    "laden_starten",
+    "laden_beenden",
+    "stadtplan_holen",
+    "gebaeude_holen",
+    "ort_holen",
+    "navi_ziel",
+    "taxi_angebot",
+    "taxi_fahrt",
+    // Inventory, apartment and property market.
+    "gegenstand_aktion",
+    "wohnung_holen",
+    "wohnung_aendern",
+    "wohnung_handeln",
+    "immobilien_holen",
 ];
 
 struct Eintrag {
