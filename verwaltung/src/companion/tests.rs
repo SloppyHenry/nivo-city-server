@@ -9,6 +9,18 @@ fn nur_erlaubte_anfragen_gehen_zum_spiel_mit_eigenem_konto() {
     let m = json!({"typ": "schicht_starten", "anfrage_id": 1, "job": "pommesbude", "spieler_id": "k99"});
     let Weg::Spiel(n) = einordnen(&json_von(&m), "k1") else { panic!("nicht weitergeleitet") };
     assert_eq!(n["spieler_id"], "k1");
+    for typ in [
+        "laden_starten",
+        "stadtplan_holen",
+        "navi_ziel",
+        "taxi_fahrt",
+        "gegenstand_aktion",
+        "wohnung_holen",
+        "immobilien_holen",
+    ] {
+        let m = json!({"typ": typ, "anfrage_id": 4});
+        assert!(matches!(einordnen(&json_von(&m), "k1"), Weg::Spiel(_)), "{typ} nicht weitergeleitet");
+    }
     for typ in ["hallo", "bewegung", "testbuchung", "chat_senden"] {
         let m = json!({"typ": typ, "anfrage_id": 2});
         let Weg::Antwort(a) = einordnen(&json_von(&m), "k1") else { panic!("{typ} weitergeleitet") };
