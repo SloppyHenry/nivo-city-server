@@ -47,6 +47,9 @@ pub async fn starten(konfig: Konfig) -> Result<(Geteilt, SocketAddr, SocketAddr)
     let app = App::neu(kern, schreiber, stand, konfig.clone());
     app.fuehren(jetzt()).await;
     einrichtung(&app);
+    if let Err(e) = crate::fern::id_festlegen(&konfig) {
+        tracing::error!("Server-ID nicht festgelegt, zentrale Konten brauchen dann oeffentliche_adresse: {e}");
+    }
     app.einstellungen_schreiben();
     let web = tokio::net::TcpListener::bind(konfig.web).await.map_err(|e| format!("{}: {e}", konfig.web))?;
     let kopplung =

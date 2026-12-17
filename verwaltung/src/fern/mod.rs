@@ -54,7 +54,8 @@ pub struct Fern {
 
 pub type FernRef = Arc<Fern>;
 
-/// Full server ID of this process once remote access is running (for account token `aud`).
+/// Full server ID of this process (for account token `aud`); set at startup by [`id_festlegen`]
+/// even without remote access, so central accounts always have a target.
 pub static SERVER_ID: std::sync::OnceLock<String> = std::sync::OnceLock::new();
 
 impl Fern {
@@ -121,6 +122,16 @@ pub fn relay_modus(url: &str) -> RelayMode {
         Ok(u) if !url.is_empty() && url != "aus" => RelayMode::Custom(RelayMap::from(u)),
         _ => RelayMode::Disabled,
     }
+}
+
+/// Server ID from the remote-access key (created if missing), also when remote access is off:
+/// without it a server with neither `oeffentliche_adresse` nor remote access would have no
+/// `konten_ziel` and no player could log in with a central account.
+pub fn id_festlegen(k: &crate::konfig::Konfig) -> Result<String, String> {
+    let s = schluessel::laden_oder_erzeugen(&k.daten.join("server").join("iroh.key"), &k.schluessel)?;
+    let id = melden::id_text(&s.public());
+    let _ = SERVER_ID.set(id.clone());
+    Ok(id)
 }
 
 /// Load the key, bind the endpoint, start accepting and registering.
