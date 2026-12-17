@@ -35,7 +35,7 @@ frage NIVO_LISTE "In der öffentlichen Serverliste zeigen? (j/n)" "n"
 frage NIVO_SPIEL "Spielserver mitstarten? (j/n)" "j"
 frage NPV_ADMIN_NAME "Name des Admin-Kontos" "admin"
 if [ -z "${NPV_ADMIN_PASSWORT:-}" ] && [ "${NIVO_JA:-0}" != 1 ]; then
-  read -r -s -p "Admin-Passwort (leer = Einrichtungscode im Log): " NPV_ADMIN_PASSWORT <"$TTY"; echo
+  read -r -s -p "Admin-Passwort (leer = beim ersten Aufruf im Browser festlegen): " NPV_ADMIN_PASSWORT <"$TTY"; echo
 fi
 
 case "$NPV_VORGABE_REGISTRIERUNG" in einladung|offen) ;; *) echo "Registrierung: einladung oder offen" >&2; exit 2 ;; esac

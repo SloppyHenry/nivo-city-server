@@ -4,7 +4,7 @@
 #                                                 nivo-city-server:latest from the game repo)
 #   docker compose --profile wss up -d --build    plus Caddy with HTTPS/wss://$NPC_DOMAIN
 # Required in .env: NPV_GEHEIMNIS, NPV_SCHLUESSEL (≥ 32 characters each), MARIADB_PASSWORD,
-# MARIADB_ROOT_PASSWORD. Without NPV_ADMIN_PASSWORT the setup code is printed to the log.
+# MARIADB_ROOT_PASSWORD. Without NPV_ADMIN_PASSWORT the web UI asks for name and password.
 x-daten: &spieldaten "/spiel/godot/app_userdata/Nivo City"
 
 services:

@@ -59,7 +59,6 @@ pub struct Kern {
     pub codes: HashMap<String, konten::Code>,
     pub verwalter: HashMap<String, verwalter::Verwalter>,
     pub admin_sitzungen: HashMap<String, verwalter::AdminSitzung>,
-    pub einrichtung: Option<String>,
     pub einladungen: HashMap<String, einladungen::Einladung>,
     pub einstellungen: einstellungen::Werte,
     pub protokoll: VecDeque<Eintrag>,

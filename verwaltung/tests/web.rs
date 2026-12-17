@@ -9,8 +9,7 @@ async fn einrichtung_cookie_und_csrf() {
     assert_eq!(s["eingerichtet"], false);
     let (st, _) = d.get("/api/admin/uebersicht").await;
     assert_eq!(st, 401);
-    let code = d.app.mit(|k| k.einrichtung.clone()).unwrap();
-    d.post("/api/admin/einrichten", json!({"code": code, "name": "Chef", "passwort": "geheim12345"})).await;
+    d.post("/api/admin/einrichten", json!({"name": "Chef", "passwort": "geheim12345"})).await;
     let r = d.anmelden("Chef", "geheim12345").await;
     let c = r.headers().get("set-cookie").unwrap().to_str().unwrap().to_string();
     assert!(c.contains("HttpOnly") && c.contains("SameSite=Strict"));

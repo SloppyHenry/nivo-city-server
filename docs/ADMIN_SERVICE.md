@@ -53,7 +53,7 @@ Every role has all rights of the roles below it. The service checks the role on 
 ## Sign-in and security
 
 - Admin accounts are separate from player accounts. The first operator account comes from
-  `NPV_ADMIN_NAME`/`NPV_ADMIN_PASSWORT` or a one-time setup code in the log; there is no default
+  `NPV_ADMIN_NAME`/`NPV_ADMIN_PASSWORT` or the setup page (name, password, optional two-factor); there is no default
   password.
 - Two-factor sign-in with TOTP and 10 one-time recovery codes. It is optional, but the UI shows a
   reminder on every page until it is set up. Operators can reset it for other admins.

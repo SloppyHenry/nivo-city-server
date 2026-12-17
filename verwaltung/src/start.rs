@@ -72,21 +72,17 @@ pub async fn starten(konfig: Konfig) -> Result<(Geteilt, SocketAddr, SocketAddr)
     Ok((app, web_adr, kop_adr))
 }
 
-/// First operator from the environment or setup code in the log.
+/// First operator from the environment; otherwise the web interface asks for name and password.
 fn einrichtung(app: &Geteilt) {
     let k = &app.konfig;
     if !k.admin_name.is_empty() && !k.admin_passwort.is_empty() {
-        let code = app.mit(|kern| kern.einrichtung_vorbereiten());
-        if let Some(code) = code {
-            match app.mit(|kern| kern.einrichten(&code, &k.admin_name, &k.admin_passwort, jetzt())) {
-                Ok(()) => tracing::info!("Erster Betreiber {} aus NPV_ADMIN_NAME angelegt", k.admin_name),
-                Err(f) => tracing::error!("NPV_ADMIN_NAME/NPV_ADMIN_PASSWORT: {}", f.text),
-            }
+        match app.mit(|kern| kern.einrichten_vorgegeben(&k.admin_name, &k.admin_passwort, jetzt())) {
+            Ok(true) => tracing::info!("Erster Betreiber {} aus NPV_ADMIN_NAME angelegt", k.admin_name),
+            Ok(false) => {}
+            Err(f) => tracing::error!("NPV_ADMIN_NAME/NPV_ADMIN_PASSWORT: {}", f.text),
         }
-        return;
-    }
-    if let Some(code) = app.mit(|kern| kern.einrichtung_vorbereiten()) {
-        tracing::warn!("Noch kein Verwalter. Einrichtungscode (einmalig, gilt bis zum Neustart): {code}");
+    } else if app.mit(|kern| kern.verwalter.is_empty()) {
+        tracing::warn!("Noch kein Verwalter: Name und Passwort in der Web-Verwaltung festlegen.");
     }
 }
 

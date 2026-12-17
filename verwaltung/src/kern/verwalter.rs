@@ -82,27 +82,36 @@ impl From<&Verwalter> for VerwalterSicht {
 }
 
 impl Kern {
-    /// Without admins: create a setup code (only once per start), otherwise `None`.
-    pub fn einrichtung_vorbereiten(&mut self) -> Option<String> {
+    /// Create the first operator account; only possible while there are no admins.
+    pub fn einrichten(&mut self, name: &str, pw: &str, jetzt: i64) -> Ergebnis<()> {
         if !self.verwalter.is_empty() {
-            self.einrichtung = None;
-            return None;
-        }
-        let code = geheim::zufall_hex(12);
-        self.einrichtung = Some(code.clone());
-        Some(code)
-    }
-
-    /// Create the first operator account with the setup code.
-    pub fn einrichten(&mut self, code: &str, name: &str, pw: &str, jetzt: i64) -> Ergebnis<()> {
-        let gilt = self.einrichtung.as_deref().is_some_and(|c| geheim::gleich(c, code.trim()));
-        if !gilt || !self.verwalter.is_empty() {
-            return Err(Fehler::neu("code", "Der Einrichtungscode stimmt nicht."));
+            return Err(Fehler::neu("nick", "Der Server ist schon eingerichtet."));
         }
         self.verwalter_neu(name, "betreiber", pw, false, jetzt)?;
-        self.einrichtung = None;
         self.protokollieren("admin", &format!("Erster Betreiber {name} eingerichtet"), "", jetzt);
         Ok(())
+    }
+
+    /// First operator from the environment (NPV_ADMIN_NAME/NPV_ADMIN_PASSWORT): the operator
+    /// chose the password, so the minimum length does not apply. Does nothing once admins exist.
+    pub fn einrichten_vorgegeben(&mut self, name: &str, pw: &str, jetzt: i64) -> Ergebnis<bool> {
+        if !self.verwalter.is_empty() {
+            return Ok(false);
+        }
+        regeln::nick(name.trim()).map_or(Ok(()), |f| Err(Fehler::from(f)))?;
+        if pw.is_empty() {
+            return Err(Fehler::neu("passwort", "Leeres Passwort."));
+        }
+        let v = Verwalter {
+            name: name.trim().into(),
+            rolle: "betreiber".into(),
+            passwort: passwort::erzeugen(pw, self.staerke()),
+            angelegt: jetzt,
+            ..Verwalter::default()
+        };
+        self.verwalter_merken(v);
+        self.protokollieren("admin", &format!("Erster Betreiber {} vorgegeben", name.trim()), "", jetzt);
+        Ok(true)
     }
 
     pub(super) fn verwalter_neu(

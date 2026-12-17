@@ -49,11 +49,9 @@ impl Dienst {
         (r.status().as_u16(), r.json().await.unwrap_or(Value::Null))
     }
 
-    /// First operator via the setup code, then logged in.
+    /// First operator via setup, then logged in.
     pub async fn als_betreiber(&mut self) {
-        let code = self.app.mit(|k| k.einrichtung.clone()).expect("Code");
-        let (s, _) =
-            self.post("/api/admin/einrichten", json!({"code": code, "name": "Chef", "passwort": "geheim12345"})).await;
+        let (s, _) = self.post("/api/admin/einrichten", json!({"name": "Chef", "passwort": "geheim12345"})).await;
         assert_eq!(s, 200);
         self.anmelden("Chef", "geheim12345").await;
     }

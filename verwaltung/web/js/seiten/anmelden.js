@@ -1,6 +1,7 @@
-// Admin login; without admins the one-time setup with the code from the log.
-import { senden } from "../api.js";
-import { feld, formular, h, melden } from "../ui.js";
+// Admin login; without admins the setup: name and password, then optionally two-factor.
+import { senden, setzeCsrf } from "../api.js";
+import { feld, formular, h } from "../ui.js";
+import { zweifaktor } from "./konto.js";
 
 export function zeigen(ziel, eingerichtet, weiter) {
   document.getElementById("nav").classList.add("versteckt");
@@ -39,16 +40,22 @@ function anmeldung(box, weiter) {
 function einrichtung(box, weiter) {
   const form = formular(
     [
-      feld("code", "Einrichtungscode (steht im Log des Dienstes)", { required: true, autocomplete: "off" }),
       feld("name", "Name des Betreibers", { required: true, autocomplete: "username" }),
       feld("passwort", "Passwort (mindestens 10 Zeichen)", { type: "password", required: true, autocomplete: "new-password" }),
+      feld("wiederholen", "Passwort wiederholen", { type: "password", required: true, autocomplete: "new-password" }),
     ],
     "Einrichten",
     async (d) => {
-      await senden("/einrichten", d);
-      melden("Eingerichtet. Bitte anmelden.");
-      zeigen(box.parentElement, true, weiter);
+      if (d.passwort !== d.wiederholen) throw new Error("Die Passwörter stimmen nicht überein.");
+      const { csrf } = await senden("/einrichten", { name: d.name, passwort: d.passwort });
+      setzeCsrf(csrf);
+      box.replaceChildren(h("div", { klasse: "karte hell" }, h("h1", {}, "Eingerichtet"),
+        h("p", { klasse: "leise" }, "Optional: Zwei-Faktor mit einer Authenticator-App einrichten."),
+        zweifaktor({ zweifaktor: false }),
+        h("button", { onclick: () => location.reload() }, "Weiter zur Verwaltung")));
     },
   );
-  box.append(h("div", { klasse: "karte hell" }, h("h1", {}, "Einrichtung"), h("p", { klasse: "leise" }, "Noch gibt es keinen Verwalter. Lege den ersten Betreiber an."), form));
+  box.append(h("div", { klasse: "karte hell" }, h("h1", {}, "Einrichtung"), h("p", { klasse: "leise" }, "Noch gibt es keinen Verwalter. Lege Name und Passwort des Betreibers fest."), form));
+  form.querySelector("input").focus();
+  void weiter;
 }
