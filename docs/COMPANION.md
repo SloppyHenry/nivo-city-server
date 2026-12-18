@@ -13,7 +13,8 @@ messages (see `docs/companion/PROTOCOL.md` in the game repository).
   50 violations or 90 seconds of silence (send `ping`). At most 4 connections per account.
 - Only the requests the game's `CompanionDesk.ALLOWED` takes are forwarded: shift, contact, phone,
   device, status, app store, message, player directory, order market, charging, city map,
-  location, navigation, taxi, inventory, apartment and property market. The account is always
+  location, navigation, taxi, own car (locate, tow home), inventory, apartment and property
+  market, music player, pets and shops. The account is always
   the checked one.
 - When a connection ends, the service sends `handy_status` with `offen: 0` for it.
 - Needs remote access (iroh) and the coupled game server on the same instance.
