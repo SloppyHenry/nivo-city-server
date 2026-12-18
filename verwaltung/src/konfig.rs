@@ -55,6 +55,18 @@ fn fern() -> Result<Option<SocketAddr>, String> {
     }
 }
 
+/// `NPV_KOORDINATOR_URL`; central accounts are always on, so empty or unset means [KOORDINATOR].
+pub fn koordinator_aus(wert: Option<&str>) -> String {
+    match wert.map(str::trim).filter(|v| !v.is_empty()) {
+        Some(v) => v.trim_end_matches('/').to_string(),
+        None => KOORDINATOR.to_string(),
+    }
+}
+
+fn koordinator() -> String {
+    koordinator_aus(std::env::var("NPV_KOORDINATOR_URL").ok().as_deref())
+}
+
 /// Empty or `aus` means disabled.
 fn an(k: &str, standard: &str) -> String {
     let v = var(k, standard);
@@ -90,12 +102,12 @@ impl Konfig {
             admin_passwort: var("NPV_ADMIN_PASSWORT", ""),
             hinter_proxy: var("NPV_PROXY", "0") == "1",
             test: var("NPV_TEST", "0") == "1",
-            koordinator_url: var("NPV_KOORDINATOR_URL", ""),
+            koordinator_url: koordinator(),
             koordinator_kid: var("NPV_KOORDINATOR_KID", ""),
             koordinator_schluessel: var("NPV_KOORDINATOR_SCHLUESSEL", ""),
             fern: fern()?,
             relay_url: an("NPV_RELAY_URL", RELAY),
-            vermittlung_url: an("NPV_VERMITTLUNG", &std::env::var("NPV_KOORDINATOR_URL").unwrap_or(KOORDINATOR.into())),
+            vermittlung_url: an("NPV_VERMITTLUNG", &koordinator()),
             spiel_ws: var("NPV_SPIEL_WS", "ws://127.0.0.1:24560"),
         };
         if k.geheimnis.len() < 32 {
@@ -132,5 +144,18 @@ impl Konfig {
             vermittlung_url: String::new(),
             spiel_ws: "ws://127.0.0.1:24560".into(),
         }
+    }
+}
+
+#[cfg(test)]
+mod koordinator_tests {
+    use super::*;
+
+    #[test]
+    fn koordinator_immer_gesetzt() {
+        assert_eq!(koordinator_aus(None), KOORDINATOR);
+        assert_eq!(koordinator_aus(Some("")), KOORDINATOR);
+        assert_eq!(koordinator_aus(Some("  ")), KOORDINATOR);
+        assert_eq!(koordinator_aus(Some("http://127.0.0.1:24570/")), "http://127.0.0.1:24570");
     }
 }

@@ -67,6 +67,8 @@ pub async fn starten(konfig: Konfig) -> Result<(Geteilt, SocketAddr, SocketAddr)
         match crate::fern::starten(&app, web_adr).await {
             Ok(f) => {
                 let _ = app.fern.set(f);
+                // The server ID is known only now: write again so `konten_ziel` is not empty.
+                app.einstellungen_schreiben();
             }
             Err(e) => tracing::error!("Fernzugang (iroh) nicht gestartet: {e}"),
         }

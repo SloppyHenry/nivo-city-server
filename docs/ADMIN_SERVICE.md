@@ -66,11 +66,9 @@ Every role has all rights of the roles below it. The service checks the role on 
 
 ## Accounts
 
-Without `NPV_KOORDINATOR_URL` the server keeps its own player accounts (`/api/spiel/registrieren`,
-`/api/spiel/anmelden`).
-
-With `NPV_KOORDINATOR_URL` players use central accounts from the
-[coordinator](https://github.com/SloppyHenry/nivo-city-coordinator) and the local sign-in endpoints
+Players always use central accounts from the
+[coordinator](https://github.com/SloppyHenry/nivo-city-coordinator) (`NPV_KOORDINATOR_URL`, default
+`https://nivo-game.de`; empty also means the default) and the local sign-in endpoints
 are disabled. `/api/spiel/info` then reports `anmeldung: "koordinator"` and the coordinator URL.
 
 - The service checks coordinator tokens itself: Ed25519, `base64url(json).base64url(sig)` with

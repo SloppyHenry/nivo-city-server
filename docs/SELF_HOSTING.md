@@ -61,7 +61,7 @@ WebSocket handshake.
 | `NPV_INSTANZ` | Instance ID in logs and for the leader lease | random |
 | `NPV_LOG` | `json` or `text` | `json` |
 | `NPV_PROXY` | `1`: trust `X-Forwarded-For` from the proxy | `0` (`1` in the image) |
-| `NPV_KOORDINATOR_URL` | Use central accounts from the coordinator; empty = local accounts | empty |
+| `NPV_KOORDINATOR_URL` | Coordinator for central accounts (always on); empty = default | `https://nivo-game.de` |
 | `NPV_FERN` | UDP address for remote access, or `aus` | `0.0.0.0:24563` |
 | `NPV_VERMITTLUNG` | Coordinator for invite codes, or `aus` | `https://nivo-game.de` |
 | `NPV_RELAY_URL` | iroh relay, or `aus` | `https://relay.nivo-game.de` |
