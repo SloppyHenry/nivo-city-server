@@ -17,11 +17,19 @@ fn nur_erlaubte_anfragen_gehen_zum_spiel_mit_eigenem_konto() {
         "gegenstand_aktion",
         "wohnung_holen",
         "immobilien_holen",
+        "auto_orten",
+        "auto_holen",
+        "musik_aendern",
+        "musik_katalog_holen",
+        "haustier_holen",
+        "haustier_aendern",
+        "laeden_holen",
     ] {
         let m = json!({"typ": typ, "anfrage_id": 4});
         assert!(matches!(einordnen(&json_von(&m), "k1"), Weg::Spiel(_)), "{typ} nicht weitergeleitet");
     }
-    for typ in ["hallo", "bewegung", "testbuchung", "chat_senden"] {
+    for typ in ["hallo", "bewegung", "testbuchung", "chat_senden", "laden_kaufen", "auto_einsteigen", "auto_abstellen"]
+    {
         let m = json!({"typ": typ, "anfrage_id": 2});
         let Weg::Antwort(a) = einordnen(&json_von(&m), "k1") else { panic!("{typ} weitergeleitet") };
         assert_eq!((a["code"].as_str(), a["anfrage_id"].as_i64()), (Some("verboten"), Some(2)));

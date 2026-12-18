@@ -63,6 +63,10 @@ pub const ALLE: &[Beschreibung] = &[
     e!("taxi", "welt", "Taxis fahren", Schalter, true, false, true),
     e!("taxi_grundpreis", "welt", "Taxi: Grundpreis (CR)", Zahl { min: 0, max: 1000 }, 5, false, true),
     e!("taxi_meter_je_cr", "welt", "Taxi: Meter je CR", Zahl { min: 10, max: 5000 }, 250, false, true),
+    e!("parken", "welt", "Autos parken am Straßenrand", Schalter, true, false, true),
+    e!("parken_dichte", "welt", "Parken: Belegung der Stellplätze (%)", Zahl { min: 0, max: 100 }, 60, false, true),
+    e!("laeden", "welt", "Läden und Automaten geöffnet", Schalter, true, false, true),
+    e!("laeden_preis_prozent", "welt", "Läden: Preise (%)", Zahl { min: 10, max: 1000 }, 100, false, true),
     e!(
         "wetter_jahreszeit",
         "wetter",

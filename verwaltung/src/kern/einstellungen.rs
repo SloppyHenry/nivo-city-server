@@ -223,6 +223,24 @@ mod tests {
     }
 
     #[test]
+    fn parken_und_laeden_gehen_als_bool_und_ganzzahl_ans_spiel() {
+        let spiel = Werte::default().fuer_spiel();
+        assert_eq!(spiel["parken"], json!(true));
+        assert_eq!(spiel["parken_dichte"], json!(60));
+        assert_eq!(spiel["laeden"], json!(true));
+        assert_eq!(spiel["laeden_preis_prozent"], json!(100));
+        assert!(spiel["parken_dichte"].is_i64() && spiel["laeden_preis_prozent"].is_i64());
+        let b = |k| beschreibung(k).unwrap();
+        assert_eq!(aus_text(b("parken"), "nein"), Some(json!(false)));
+        assert_eq!(aus_text(b("parken_dichte"), "0"), Some(json!(0)));
+        assert_eq!(aus_text(b("parken_dichte"), "101"), None);
+        assert_eq!(aus_text(b("laeden_preis_prozent"), "9"), None, "at least 10 %");
+        assert_eq!(aus_text(b("laeden_preis_prozent"), "1000"), Some(json!(1000)));
+        let live = ["parken", "parken_dichte", "laeden", "laeden_preis_prozent"];
+        assert!(live.iter().all(|k| b(k).gruppe == "welt" && !b(k).neustart));
+    }
+
+    #[test]
     fn wetter_geht_als_ganzes_ans_spiel() {
         let mut w = Werte::default();
         let spiel = w.fuer_spiel();
