@@ -1,5 +1,6 @@
 //! Validate map bundles (`*.npkarte`) and store them in the game server's map folder.
 //! Format: `{format: "nivo-city-karte", version: 1, name, dateien: {datei: base64}}`.
+use crate::karten_inhalt::{inhalt, Inhalt};
 use base64::{engine::general_purpose::STANDARD as B64, Engine};
 use serde::Serialize;
 use serde_json::Value;
@@ -20,6 +21,8 @@ pub struct Karte {
     pub groesse: u64,
     pub geaendert: i64,
     pub eingebaut: bool,
+    /// Content overview of `karte.json`; None for the built-in map.
+    pub inhalt: Option<Inhalt>,
 }
 
 pub fn gueltige_id(id: &str) -> bool {
@@ -80,6 +83,21 @@ pub fn ablegen(karten: &Path, id: &str, dateien: &[(String, Vec<u8>)]) -> Result
     std::fs::rename(&neu, &ziel).map_err(|e| e.to_string())
 }
 
+/// Content overview of the `karte.json` among [dateien] (validated by [entpacken]).
+pub fn inhalt_der_dateien(dateien: &[(String, Vec<u8>)]) -> Inhalt {
+    let json = dateien.iter().find(|(n, _)| n == "karte.json").map(|(_, d)| d.as_slice()).unwrap_or(b"{}");
+    inhalt(&serde_json::from_slice(json).unwrap_or_default())
+}
+
+/// Content overview of the stored map [id]; None for the built-in or a missing one.
+pub fn inhalt_von(karten: &Path, id: &str) -> Option<Inhalt> {
+    if !gueltige_id(id) || id == EINGEBAUT {
+        return None;
+    }
+    let daten = std::fs::read(karten.join(id).join("karte.json")).ok()?;
+    serde_json::from_slice::<Value>(&daten).ok().map(|v| inhalt(&v))
+}
+
 pub fn loeschen(karten: &Path, id: &str) -> Result<(), String> {
     if !gueltige_id(id) {
         return Err("Ungültiger Name".into());
@@ -88,8 +106,14 @@ pub fn loeschen(karten: &Path, id: &str) -> Result<(), String> {
 }
 
 pub fn liste(karten: &Path) -> Vec<Karte> {
-    let mut out =
-        vec![Karte { id: EINGEBAUT.into(), name: "Neontal".into(), groesse: 0, geaendert: 0, eingebaut: true }];
+    let mut out = vec![Karte {
+        id: EINGEBAUT.into(),
+        name: "Neontal".into(),
+        groesse: 0,
+        geaendert: 0,
+        eingebaut: true,
+        inhalt: None,
+    }];
     let Ok(eintraege) = std::fs::read_dir(karten) else { return out };
     for e in eintraege.flatten() {
         let id = e.file_name().to_string_lossy().to_string();
@@ -98,17 +122,15 @@ pub fn liste(karten: &Path) -> Vec<Karte> {
         if !gueltige_id(&id) {
             continue;
         }
-        let name = std::fs::read(&datei)
-            .ok()
-            .and_then(|d| serde_json::from_slice::<Value>(&d).ok())
-            .and_then(|v| v["name"].as_str().map(String::from))
-            .unwrap_or(id.clone());
+        let json = std::fs::read(&datei).ok().and_then(|d| serde_json::from_slice::<Value>(&d).ok());
+        let name = json.as_ref().and_then(|v| v["name"].as_str().map(String::from)).unwrap_or(id.clone());
         let geaendert = meta
             .modified()
             .ok()
             .and_then(|t| t.duration_since(std::time::UNIX_EPOCH).ok())
             .map_or(0, |d| d.as_secs() as i64);
-        out.push(Karte { id, name, groesse: meta.len(), geaendert, eingebaut: false });
+        let inhalt = json.as_ref().map(inhalt);
+        out.push(Karte { id, name, groesse: meta.len(), geaendert, eingebaut: false, inhalt });
     }
     out.sort_by(|a, b| b.eingebaut.cmp(&a.eingebaut).then(a.id.cmp(&b.id)));
     out
@@ -132,6 +154,7 @@ mod tests {
         let l = liste(&ordner);
         assert_eq!(l.len(), 2);
         assert_eq!(l[1].name, "Testtal");
+        assert_eq!(l[1].inhalt.as_ref().map(|i| i.version), Some(2));
         loeschen(&ordner, "testtal").unwrap();
         assert_eq!(liste(&ordner).len(), 1);
         std::fs::remove_dir_all(ordner).ok();
@@ -150,5 +173,22 @@ mod tests {
         b["dateien"]["hoehe.png"] = json!(B64.encode("kein png"));
         assert!(entpacken(&b).is_err());
         assert!(entpacken(&buendel("ok", &json!({"name": "ohne knoten"}))).is_err());
+    }
+
+    #[test]
+    fn volle_karte_bleibt_byte_gleich_und_zeigt_inhalt() {
+        let karte = crate::karten_inhalt::tests::volle_karte();
+        let roh = format!("{{\n\t\"x\": 1,\n{}", &karte.to_string()[1..]);
+        let b = json!({"format": FORMAT, "version": 1, "name": "voll", "dateien": {"karte.json": B64.encode(&roh)}});
+        let (id, dateien) = entpacken(&b).unwrap();
+        assert_eq!(inhalt_der_dateien(&dateien).tunnel, 1);
+        let ordner = std::env::temp_dir().join(format!("npv_karten_{}", crate::geheim::zufall_hex(4)));
+        ablegen(&ordner, &id, &dateien).unwrap();
+        assert_eq!(std::fs::read(ordner.join("voll/karte.json")).unwrap(), roh.as_bytes(), "Bytes unverändert");
+        let i = inhalt_von(&ordner, "voll").unwrap();
+        assert_eq!((i.version, i.fluesse, i.seen, i.bruecken), (3, 2, 1, 2));
+        assert_eq!(liste(&ordner)[1].inhalt, Some(i));
+        assert_eq!(inhalt_von(&ordner, EINGEBAUT), None);
+        std::fs::remove_dir_all(ordner).ok();
     }
 }

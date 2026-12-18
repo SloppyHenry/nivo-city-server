@@ -32,12 +32,22 @@ Game    ── iroh (QUIC, direct or relay) ──► admin service ────
 | Einstellungen (settings) | Server name, player limit, map, world (AI car limit, taxis and their tariff), registration, server list and other rules | observer (read), admin (change) |
 | Benutzer (users) | Search accounts; kick, ban, mute, whitelist, password reset code, delete | observer (read), moderator/admin (actions) |
 | Einladungen (invites) | Create and revoke invite codes for registration | admin |
-| Karten (maps) | Upload `.npkarte` files, set the active map, delete | observer (read), admin (change) |
+| Karten (maps) | Upload `.npkarte` files, set the active map, delete; per map its content (format version and needed features, terrain, rivers, lakes, bridges, tunnels, street length). Uploading or choosing a map the running game server can't load is refused (see below) | observer (read), admin (change) |
 | Chat | Read and delete chat messages | observer (read), moderator (delete) |
 | Protokoll (log) | Sign-ins, failed attempts, admin actions | observer |
 | E-Mail | SMTP access, test mail | operator |
 | Verwalter (admins) | Create admin accounts, assign roles, reset two-factor | operator |
 | Mein Konto (my account) | Change password, set up two-factor | everyone |
+
+### Map versions
+
+`karte.json` carries a format `version` and, from version 3, a list `braucht` of needed features
+(`profil`, `bauart`, `gewaesser`; see `docs/tech/MAP_FORMAT.md` in the game repository). The game
+server reports what it can load in its metrics (`kartenformat: {version, merkmale}`). Once known,
+the service refuses uploading and choosing a map with a higher version or an unknown feature
+(HTTP 409, for example „Die Karte braucht gewaesser; das kann der laufende Spielserver noch nicht.
+Bitte erst den Spielserver aktualisieren.“). Older game servers report nothing; then every map is
+accepted as before. Stored files are written byte for byte as uploaded; unknown keys stay.
 
 ## Roles
 

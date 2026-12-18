@@ -9,6 +9,7 @@ pub mod companion;
 pub mod fern;
 pub mod geheim;
 pub mod karten;
+pub mod karten_inhalt;
 pub mod kern;
 pub mod konfig;
 pub mod koordinator;
