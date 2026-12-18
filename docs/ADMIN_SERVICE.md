@@ -32,7 +32,7 @@ Game    ── iroh (QUIC, direct or relay) ──► admin service ────
 | Einstellungen (settings) | Server name, player limit, map, world (AI car limit, taxis and their tariff), registration, server list and other rules | observer (read), admin (change) |
 | Benutzer (users) | Search accounts; kick, ban, mute, whitelist, password reset code, delete | observer (read), moderator/admin (actions) |
 | Einladungen (invites) | Create and revoke invite codes for registration | admin |
-| Karten (maps) | Upload `.npkarte` files, set the active map, delete; per map its content (format version and needed features, terrain, rivers, lakes, bridges, tunnels, street length). Uploading or choosing a map the running game server can't load is refused (see below) | observer (read), admin (change) |
+| Karten (maps) | Upload `.npkarte` files, set the active map, delete; per map its content (format version and needed features, terrain, rivers, lakes, built bridges and tunnels, street length; bridges and tunnels the game derives from heights are not counted). Uploading or choosing a map the running game server can't load is refused (see below) | observer (read), admin (change) |
 | Chat | Read and delete chat messages | observer (read), moderator (delete) |
 | Protokoll (log) | Sign-ins, failed attempts, admin actions | observer |
 | E-Mail | SMTP access, test mail | operator |
