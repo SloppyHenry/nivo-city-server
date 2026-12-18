@@ -31,6 +31,8 @@ pub struct Messwerte {
     pub hoechst_heute: i64,
     pub hoechst_gesamt: i64,
     pub tag: i64,
+    /// Map versions the running game server loads; None until it reports them (older servers never do).
+    pub kartenformat: Option<crate::karten_inhalt::Kann>,
 }
 
 impl Kern {
@@ -41,6 +43,7 @@ impl Kern {
         let w = &mut self.messwerte;
         w.laufzeit = m["laufzeit"].as_i64().unwrap_or(0);
         w.karte = crate::regeln::reiner_text(m["karte"].as_str().unwrap_or(""), 60);
+        w.kartenformat = crate::karten_inhalt::Kann::aus(&m["kartenformat"]);
         if w.tag != jetzt / 86_400 {
             w.tag = jetzt / 86_400;
             w.hoechst_heute = 0;

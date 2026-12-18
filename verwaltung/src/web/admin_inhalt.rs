@@ -2,6 +2,7 @@
 use super::{ok, problem, Antwort, Verwaltung};
 use crate::app::Geteilt;
 use crate::karten;
+use crate::karten_inhalt::{passt, Inhalt};
 use crate::kern::verwalter::Recht;
 use crate::zeit::jetzt;
 use axum::extract::{DefaultBodyLimit, Path, Query, State};
@@ -56,15 +57,24 @@ fn kartenordner(app: &Geteilt) -> std::path::PathBuf {
 }
 
 async fn karten_liste(State(app): State<Geteilt>, _v: Verwaltung) -> Antwort {
-    let aktiv = app.mit(|k| k.einstellungen.text("karte"));
-    Ok(Json(
-        json!({"karten": karten::liste(&kartenordner(&app)), "aktiv": aktiv, "laufend": app.mit(|k| k.messwerte.karte.clone())}),
-    ))
+    let (aktiv, laufend, kann) =
+        app.mit(|k| (k.einstellungen.text("karte"), k.messwerte.karte.clone(), k.messwerte.kartenformat.clone()));
+    Ok(Json(json!({"karten": karten::liste(&kartenordner(&app)), "aktiv": aktiv, "laufend": laufend, "kann": kann})))
+}
+
+/// Refuse a map the running game server can't load (only once it reported what it can).
+fn spielserver_kann(app: &Geteilt, inhalt: Option<&Inhalt>) -> Result<(), super::Problem> {
+    let kann = app.mit(|k| k.messwerte.kartenformat.clone());
+    match (kann, inhalt) {
+        (Some(kann), Some(i)) => passt(i, &kann).map_err(|e| problem(StatusCode::CONFLICT, &e)),
+        _ => Ok(()),
+    }
 }
 
 async fn hochladen(State(app): State<Geteilt>, v: Verwaltung, Json(b): Json<Value>) -> Antwort {
     v.darf(Recht::Verwalten)?;
     let (id, dateien) = karten::entpacken(&b).map_err(|e| problem(StatusCode::BAD_REQUEST, &e))?;
+    spielserver_kann(&app, Some(&karten::inhalt_der_dateien(&dateien)))?;
     karten::ablegen(&kartenordner(&app), &id, &dateien).map_err(|e| problem(StatusCode::INTERNAL_SERVER_ERROR, &e))?;
     app.mit(|k| k.protokollieren("admin", &format!("{}: Karte {id} hochgeladen", v.name()), "", jetzt()));
     Ok(Json(json!({"ok": true, "id": id})))
@@ -75,6 +85,7 @@ async fn aktiv(State(app): State<Geteilt>, v: Verwaltung, Path(id): Path<String>
     if !karten::liste(&kartenordner(&app)).iter().any(|k| k.id == id) {
         return Err(problem(StatusCode::NOT_FOUND, "Karte unbekannt"));
     }
+    spielserver_kann(&app, karten::inhalt_von(&kartenordner(&app), &id).as_ref())?;
     let werte = json!({"karte": id});
     let neustart = app.mit(|k| k.einstellen(werte.as_object().expect("Objekt"), v.name(), jetzt()))?;
     app.einstellungen_schreiben();
