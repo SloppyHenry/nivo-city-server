@@ -29,13 +29,13 @@ export async function zeigen(ziel, ich) {
   await laden();
 }
 
-// Content overview: format, terrain, water, bridges/tunnels, street length; warns if the game server can't load it.
+// Content overview: format, terrain, water, built bridges/tunnels (not the automatic ones), street length; warns if the game server can't load it.
 function inhalt(i, kann) {
   if (!i) return h("span", { klasse: "leise" }, "—");
   const zeilen = [
     `Format ${i.version}${i.braucht.length ? ` (${i.braucht.join(", ")})` : ""}`,
     `Gelände ${i.gelaende ? "ja" : "nein"} · Flüsse ${i.fluesse} · Seen ${i.seen}`,
-    `Brücken ${i.bruecken} · Tunnel ${i.tunnel} · Straßen ${(i.strassen_m / 1000).toLocaleString("de-DE", { maximumFractionDigits: 1 })} km`,
+    `gebaut: ${i.bruecken} ${i.bruecken === 1 ? "Brücke" : "Brücken"}, ${i.tunnel} Tunnel · Straßen ${(i.strassen_m / 1000).toLocaleString("de-DE", { maximumFractionDigits: 1 })} km`,
   ];
   const fehlt = kann && (i.version > kann.version || i.braucht.some((m) => !kann.merkmale.includes(m)));
   return h("div", { klasse: "leise" }, zeilen.map((z) => h("div", {}, z)),
