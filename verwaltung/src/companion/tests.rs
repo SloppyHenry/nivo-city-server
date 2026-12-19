@@ -24,6 +24,11 @@ fn nur_erlaubte_anfragen_gehen_zum_spiel_mit_eigenem_konto() {
         "haustier_holen",
         "haustier_aendern",
         "laeden_holen",
+        "moebel_katalog_holen",
+        "wohnungen_holen",
+        "wohnung_pruefen",
+        "moebel_nutzen",
+        "besuch",
     ] {
         let m = json!({"typ": typ, "anfrage_id": 4});
         assert!(matches!(einordnen(&json_von(&m), "k1"), Weg::Spiel(_)), "{typ} nicht weitergeleitet");

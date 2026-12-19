@@ -2,7 +2,7 @@
 
 /// What an app may ask the game server. Same list as `ALLOWED` in the game's
 /// `companion_desk.gd`; the game checks again.
-pub(super) const ERLAUBT: [&str; 33] = [
+pub(super) const ERLAUBT: [&str; 38] = [
     "schicht_starten",
     "schicht_beenden",
     "kontakt_aendern",
@@ -40,4 +40,12 @@ pub(super) const ERLAUBT: [&str; 33] = [
     "haustier_holen",
     "haustier_aendern",
     "laeden_holen",
+    // Furniture: shop catalog, own apartments, dry run of a furnishing step.
+    "moebel_katalog_holen",
+    "wohnungen_holen",
+    "wohnung_pruefen",
+    // Using furniture at home: from the phone the owner switches lamps, TV and radio.
+    "moebel_nutzen",
+    // Visits: ringing, door opener, invitations, visit right, ratings.
+    "besuch",
 ];
