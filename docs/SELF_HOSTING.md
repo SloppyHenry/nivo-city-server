@@ -18,7 +18,8 @@ The game server image is built in the game repository ([nivo-city](https://githu
 `tools/server/export.sh`, `deploy/Dockerfile`); its CI publishes
 `ghcr.io/sloppyhenry/nivo-city-spielserver`. The admin service image is built from this repository
 (`deploy/Dockerfile.verwaltung`, CI image `ghcr.io/sloppyhenry/nivo-city-verwaltung`). Both are
-available for `linux/amd64` and `linux/arm64`.
+available for `linux/amd64` and `linux/arm64`. `latest` is always the newest version tag; builds between
+releases are published as `probe`.
 
 ## Required values in `deploy/.env`
 
