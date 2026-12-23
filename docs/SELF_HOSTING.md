@@ -145,6 +145,27 @@ admin service alone is not enough when a release adds messages (e.g. companion f
 
 Without the new library the server runs, but shifts, phones, apps and messages refuse changes.
 
+### Before the update: back up
+
+A newer game server may convert the stored homes on its first start, and an older one cannot read
+the result. Going back therefore needs a copy from before the update:
+
+1. `docker compose stop`, so the world is saved and nothing changes any more.
+2. Copy the volumes `weltstand` and `datenbank`, and both keys (see "Encryption").
+3. Update the game server, then the games. Both need the same version; the server asks older
+   games to update.
+
+Before converting homes the game server also keeps the old world next to the new one, as
+`welt.sqlite.vor_masse_2`. This covers only the world, not the accounts, and `install.sh` itself
+makes no backup.
+
+### Going back
+
+1. `docker compose stop`.
+2. Put the copies of both volumes back. Everything played since the update is lost.
+3. Set the earlier game server image, e.g. `NIVO_SPIEL_IMAGE=ghcr.io/sloppyhenry/nivo-city-spielserver:0.7.2.1`,
+   for `install.sh`; without it the script pulls `latest` again.
+
 ## Raspberry Pi 3
 
 A Pi 3 (Cortex-A53, 4 cores, **1 GB RAM**) is enough for a small server among friends.
