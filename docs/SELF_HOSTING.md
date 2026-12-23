@@ -155,9 +155,10 @@ the result. Going back therefore needs a copy from before the update:
 3. Update the game server, then the games. Both need the same version; the server asks older
    games to update.
 
-Before converting homes the game server also keeps the old world next to the new one, as
-`welt.sqlite.vor_masse_2`. This covers only the world, not the accounts, and `install.sh` itself
-makes no backup.
+Before converting homes or moving them to other houses (after a map change) the game server also
+keeps the old world next to the new one, in `server/<world>/` of the game data: as
+`welt.sqlite.vor_masse_2` and `welt.sqlite.vor_umzug_<date>`. These cover only the world, not the
+accounts, and `install.sh` itself makes no backup.
 
 ### Going back
 
@@ -165,6 +166,10 @@ makes no backup.
 2. Put the copies of both volumes back. Everything played since the update is lost.
 3. Set the earlier game server image, e.g. `NIVO_SPIEL_IMAGE=ghcr.io/sloppyhenry/nivo-city-spielserver:0.7.2.1`,
    for `install.sh`; without it the script pulls `latest` again.
+
+Without a copy of the volumes the world alone can still go back, with the server stopped: delete
+`welt.sqlite`, `welt.sqlite-wal` and `welt.sqlite-shm`, then copy `welt.sqlite.vor_masse_2` to
+`welt.sqlite`.
 
 ## Raspberry Pi 3
 
